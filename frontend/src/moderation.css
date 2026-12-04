@@ -1,0 +1,56 @@
+.video-actions-menu { position: relative; flex: none; }
+.video-actions-menu .studio-menu-panel { max-inline-size: min(20rem, 100vw - 2rem); }
+
+@media (max-width: 600px) {
+  .watch-actions { position: relative; }
+  .video-actions-menu { position: static; }
+  .video-actions-menu .studio-menu-panel { max-inline-size: min(20rem, 100%); }
+}
+
+.staff-page { max-width: 760px; }
+.staff-controls, .moderation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .65rem;
+}
+.staff-controls .field { flex: 0 1 15rem; }
+.staff-controls .button { min-height: 44px; }
+.staff-empty { margin-block: 1.15rem; color: var(--secondary); }
+.moderation-list { display: grid; gap: .75rem; margin-block: 1rem; }
+.moderation-report {
+  display: grid;
+  min-width: 0;
+  gap: .55rem;
+  padding: clamp(.8rem, 3vw, 1.2rem);
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+}
+.moderation-report-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .45rem .8rem;
+}
+.moderation-report h2 { font-size: 1.1rem; }
+.moderation-target { display: grid; grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); align-items: start; gap: .75rem; }
+.moderation-target-details { display: grid; gap: .35rem; min-width: 0; overflow-wrap: anywhere; }
+.moderation-thumbnail { display: block; border-radius: .65rem; }
+.moderation-video-title { font-weight: 650; }
+.moderation-report-heading time, .moderation-id { color: var(--secondary); font-size: .875rem; }
+.moderation-id { overflow-wrap: anywhere; }
+.moderation-status { margin-inline-end: .25rem; font-size: .875rem; font-weight: 650; }
+.moderation-description { white-space: pre-wrap; }
+.moderation-actions { margin-block-start: .25rem; }
+.staff-role-card { margin-block-start: 1rem; }
+.staff-role-card h2 { overflow-wrap: anywhere; }
+.staff-role-card .staff-controls { margin-block-start: .35rem; }
+
+@media (max-width: 430px) {
+  .staff-controls .field { flex: 1 1 100%; }
+  .moderation-actions .button { justify-content: flex-start; }
+}
+
+.report-submit[aria-disabled="true"] { cursor: default; opacity: .65; }
+.report-known { justify-content: start; color: var(--secondary); }

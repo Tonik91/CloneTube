@@ -1,0 +1,3612 @@
+openapi: 3.1.0
+info:
+  title: YouTube Clone API
+  version: 0.3.1
+  description: Утверждённый контракт. Подробности доступа, повторов и списков в docs/api.md.
+servers:
+- url: /api/v1
+paths:
+  /auth/csrf:
+    get:
+      operationId: issueCsrf
+      tags:
+      - auth
+      summary: Получить CSRF-токен
+      description: Возвращает HMAC-токен в JSON и cookie yc_csrf; при отсутствии сессии привязывает к HttpOnly cookie yc_pre
+        (создаёт при необходимости). При активной сессии привязывает к yc_session. Повторно получить после входа.
+      security:
+      - {}
+      - Session: []
+      responses:
+        '200':
+          description: Получить CSRF-токен
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+            Set-Cookie:
+              description: Устанавливает host-only yc_csrf и, при необходимости, yc_pre. Path=/, HttpOnly, SameSite=Lax, Secure
+                при HTTPS. Для каждой cookie отдельный Set-Cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Csrf'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /auth/register:
+    post:
+      operationId: register
+      tags:
+      - auth
+      summary: Зарегистрироваться
+      description: Нормализует email и username. Создаёт USER и канал с display_name=username атомарно. Для установки сессии
+        затем выполнить login.
+      security:
+      - PreAuth: []
+        CsrfCookie: []
+        CsrfHeader: []
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '201':
+          description: Зарегистрироваться
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+  /auth/login:
+    post:
+      operationId: login
+      tags:
+      - auth
+      summary: Войти
+      description: Проверяет identifier и пароль. Заменяет прежнюю сессию данного браузера, ставит HttpOnly yc_session и очищает
+        yc_pre и yc_csrf. Ошибка учётных данных всегда 401.
+      security:
+      - PreAuth: []
+        CsrfCookie: []
+        CsrfHeader: []
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Войти
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+            Set-Cookie:
+              description: Устанавливает host-only yc_session с Path=/, HttpOnly, SameSite=Lax и Secure при HTTPS, отдельными
+                Set-Cookie очищает yc_pre и yc_csrf.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+  /auth/logout:
+    post:
+      operationId: logout
+      tags:
+      - auth
+      summary: Выйти
+      description: Удаляет сессию в БД и очищает yc_session, yc_pre, yc_csrf перед ответом. Требует текущий CSRF.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      responses:
+        '204':
+          description: Выйти
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+            Set-Cookie:
+              description: Очищает yc_session, yc_pre, yc_csrf отдельными Set-Cookie с Path=/ и Max-Age=0.
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+  /me:
+    get:
+      operationId: getMe
+      tags:
+      - users
+      summary: Получить свой профиль
+      description: Только текущий пользователь.
+      security:
+      - Session: []
+      responses:
+        '200':
+          description: Получить свой профиль
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/E401'
+        '503':
+          $ref: '#/components/responses/E503'
+  /channels/{username}:
+    get:
+      operationId: getChannel
+      tags:
+      - channels
+      summary: Открыть канал
+      description: Публичная карточка. У гостя subscribed=false. username — публичное имя пользователя.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      responses:
+        '200':
+          description: Открыть канал
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /channels/{username}/subscription:
+    put:
+      operationId: subscribe
+      tags:
+      - channels
+      summary: Подписаться
+      description: Идемпотентно. Для собственного канала 403.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '200':
+          description: Подписаться
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    delete:
+      operationId: unsubscribe
+      tags:
+      - channels
+      summary: Отписаться
+      description: Идемпотентно. Для собственного канала 403.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '200':
+          description: Отписаться
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/subscriptions:
+    get:
+      operationId: listSubscriptions
+      tags:
+      - channels
+      summary: Получить подписанные каналы
+      description: Порядок (subscriptions.created_at DESC, channel_id DESC). Включает каналы без видео. До восьми
+        публичных, готовых, видимых и неудалённых видео на канал в порядке (videos.created_at DESC, videos.id
+        DESC). Курсор вложенной страницы совместим с listVideos для текущего зрителя, данного channel_id и без
+        q. Фильтрация по текущим подпискам и доступности выполняется до пагинации. Курсор привязан к операции
+        и зрителю.
+      security:
+      - Session: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 10
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: Получить подписанные каналы
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionChannelPage'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+        '401':
+          $ref: '#/components/responses/E401'
+  /me/subscriptions/videos:
+    get:
+      operationId: listSubscriptionVideos
+      tags:
+      - channels
+      summary: Получить общую ленту подписок
+      description: Только публичные, готовые, видимые и неудалённые видео подписанных каналов. Порядок (videos.created_at
+        DESC, videos.id DESC). Фильтрация по текущим подпискам и доступности выполняется до пагинации. Курсор
+        привязан к операции и зрителю.
+      security:
+      - Session: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: Получить общую ленту подписок
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoPage'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+        '401':
+          $ref: '#/components/responses/E401'
+  /videos:
+    get:
+      operationId: listVideos
+      tags:
+      - videos
+      summary: Получить ленту и результаты поиска
+      description: Только PUBLIC+VISIBLE+READY. q — буквальная подстрока названия без учёта регистра. Фильтр channel_id
+        для страницы канала. Удалённые видео исключаются из выдачи.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+      - name: channel_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Получить ленту и результаты поиска
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoPage'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/shared-videos:
+    get:
+      operationId: listShared
+      tags:
+      - videos
+      summary: Получить доступные по приглашению видео
+      description: Только PRIVATE+VISIBLE+READY с действующим grant текущему пользователю. Удалённые видео исключаются
+        из выдачи.
+      security:
+      - Session: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: Получить доступные по приглашению видео
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoPage'
+        '401':
+          $ref: '#/components/responses/E401'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/videos:
+    get:
+      operationId: listStudio
+      tags:
+      - videos
+      summary: Получить свои видео
+      description: Все состояния собственных видео, включая FAILED и HIDDEN. Удалённые видео исключаются из выдачи.
+      security:
+      - Session: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: Получить свои видео
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioPage'
+        '401':
+          $ref: '#/components/responses/E401'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    post:
+      operationId: createVideo
+      tags:
+      - videos
+      summary: Создать карточку загрузки
+      description: Владелец получает id и UPLOADING. Файл передаётся отдельным PUT. Счётчики реакций новой карточки
+        равны нулю.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VideoInput'
+      responses:
+        '201':
+          description: Создать карточку загрузки
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioVideo'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+  /me/videos/{video_id}:
+    get:
+      operationId: getStudio
+      tags:
+      - videos
+      summary: Проверить обработку
+      description: Только владелец. Для polling и редактирования. Удалённое видео получает общий 404.
+      security:
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Проверить обработку
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioVideo'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    patch:
+      operationId: updateVideo
+      tags:
+      - videos
+      summary: Изменить карточку
+      description: Только владелец. На переходе в PUBLIC стереть grants атомарно. Удалённое видео получает общий
+        404. При переходе PUBLIC → PRIVATE список grants пуст. Повторное сохранение PRIVATE сохраняет grants. Смена
+        видимости сохраняет модерацию, медиа, комментарии и реакции и не запускает перекодирование.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VideoPatch'
+      responses:
+        '200':
+          description: Изменить карточку
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioVideo'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    delete:
+      operationId: deleteVideo
+      tags:
+      - videos
+      summary: Удалить собственное видео
+      description: Только владелец. После commit логического удаления видео недоступно. Повтор владельцем возвращает
+        204. Чужой и неизвестный UUID дают одинаковый 404. Физическая очистка выполняется в фоне.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: Удаление зафиксировано или видео уже удалено владельцем
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/videos/{video_id}/source:
+    put:
+      operationId: uploadSource
+      tags:
+      - media
+      summary: Передать исходный файл
+      description: Поток байтов в закрытый MinIO, 1..200000000 байт. Один успешный PUT, 202 после commit QUEUED.
+        Повтор с занятым или завершённым слотом — 409. Узнать итог через getStudio. Для удалённого видео и слота,
+        потерянного из-за удаления до commit QUEUED, вернуть общий 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '202':
+          description: Передать исходный файл
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioVideo'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/videos/{video_id}/grants:
+    get:
+      operationId: listGrants
+      tags:
+      - videos
+      summary: Получить выданные доступы
+      description: Только владелец. Для публичного видео пустой список. Удалённое видео получает общий 404.
+      security:
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: Получить выданные доступы
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GrantPage'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/videos/{video_id}/grants/{username}:
+    put:
+      operationId: grantAccess
+      tags:
+      - videos
+      summary: Выдать доступ
+      description: Только владелец PRIVATE. Идемпотентно для существующего пользователя. Для публичного видео и собственного
+        имени — 409. После commit следующий запрос снова проверяет grant. Удалённое видео получает общий 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: Выдать доступ
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    delete:
+      operationId: revokeAccess
+      tags:
+      - videos
+      summary: Отозвать доступ
+      description: Только владелец PRIVATE. Идемпотентно для существующего пользователя. Для публичного видео и собственного
+        имени — 409. После commit следующий запрос снова проверяет grant. Удалённое видео получает общий 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: Отозвать доступ
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /videos/{video_id}:
+    get:
+      operationId: watchVideo
+      tags:
+      - videos
+      summary: Открыть видео
+      description: Только can_watch. У гостя my_reaction=null. В ответе только число LIKE. Удалённое видео получает
+        общий 404. Поле comment_count считает живые корни и живые ответы в ветках с живым корнем.
+        Поле my_open_report показывает наличие открытой жалобы текущего зрителя. Для гостя оно равно false.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Открыть видео
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Watch'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /videos/{video_id}/thumbnail.jpg:
+    get:
+      operationId: getThumbnail
+      tags:
+      - media
+      summary: Превью
+      description: Проверить can_watch этого запроса и отдать JPEG-превью из опубликованной попытки. Отказ — одинаковый
+        404. Удалённое видео получает общий 404.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Превью
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /videos/{video_id}/hls/master.m3u8:
+    get:
+      operationId: getMaster
+      tags:
+      - media
+      summary: Главный HLS-манифест
+      description: Проверить can_watch этого запроса и отдать главный плейлист из опубликованной попытки. Отказ —
+        одинаковый 404. Удалённое видео получает общий 404.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Главный HLS-манифест
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/vnd.apple.mpegurl:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /videos/{video_id}/hls/{label}/index.m3u8:
+    get:
+      operationId: getVariant
+      tags:
+      - media
+      summary: HLS-манифест варианта
+      description: Проверить can_watch этого запроса и отдать variant playlist только опубликованного label из опубликованной
+        попытки. Отказ — одинаковый 404. Удалённое видео получает общий 404.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: label
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,3}x[1-9][0-9]{0,3}$
+      responses:
+        '200':
+          description: HLS-манифест варианта
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/vnd.apple.mpegurl:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /videos/{video_id}/hls/{label}/{index}.ts:
+    get:
+      operationId: getSegment
+      tags:
+      - media
+      summary: Сегмент MPEG-TS
+      description: Проверить can_watch этого запроса и отдать сегмент только опубликованного label с индексом 0 ≤
+        index < segment_count из опубликованной попытки. Отказ — одинаковый 404. Удалённое видео получает общий 404.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: label
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,3}x[1-9][0-9]{0,3}$
+      - name: index
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 0
+      responses:
+        '200':
+          description: Сегмент MPEG-TS
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            video/mp2t:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /videos/{video_id}/reaction:
+    put:
+      operationId: setReaction
+      tags:
+      - reactions
+      summary: Поставить или сменить реакцию
+      description: Требуются can_watch и сессия. Возвращает актуальное состояние. Удалённое видео получает общий
+        404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReactInput'
+      responses:
+        '200':
+          description: Поставить или сменить реакцию
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reactions'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    delete:
+      operationId: clearReaction
+      tags:
+      - reactions
+      summary: Снять реакцию
+      description: Требуются can_watch и сессия. Идемпотентно. Удалённое видео получает общий 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '200':
+          description: Снять реакцию
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reactions'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /videos/{video_id}/comments:
+    get:
+      operationId: listComments
+      tags:
+      - comments
+      summary: Получить корни обсуждений
+      description: Только can_watch. Ответы подгружаются отдельно. Удалённые корни и удалённые видео исключаются
+        из обсуждения. Для удалённого видео вернуть 404. Удалённые корни исключаются до пагинации.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: Получить корни обсуждений
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentPage'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    post:
+      operationId: addComment
+      tags:
+      - comments
+      summary: Оставить комментарий
+      description: Требуются can_watch и сессия. Для удалённого видео вернуть общий 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        '201':
+          description: Оставить комментарий
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /videos/{video_id}/comments/{comment_id}/replies:
+    get:
+      operationId: listReplies
+      tags:
+      - comments
+      summary: Раскрыть ответы
+      description: Только can_watch. comment_id должен быть корнем указанного видео. Вернуть один плоский список.
+        Требуется живой корень. Для удалённого корня или видео вернуть общий 404. Надгробия отдельных удалённых ответов
+        в живой ветке сохраняются.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: comment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: Раскрыть ответы
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentPage'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    post:
+      operationId: reply
+      tags:
+      - comments
+      summary: Ответить в ветке
+      description: Требуются can_watch и сессия. comment_id — живой корень, reply_to_id — живой корень либо ответ
+        этой ветки. Удалённый корень, удалённая цель ответа и удалённое видео дают общий 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: comment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyInput'
+      responses:
+        '201':
+          description: Ответить в ветке
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /videos/{video_id}/comments/{comment_id}:
+    delete:
+      operationId: deleteComment
+      tags:
+      - comments
+      summary: Мягко удалить комментарий
+      description: Требуются can_watch и авторство, иначе 404. Удаление корня скрывает всю ветку и сохраняет чужие
+        ответы в БД. В живой ветке остаётся надгробие отдельного удалённого ответа. Повтор автором с текущим доступом
+        возвращает 204 для корня или ответа в живой ветке. Для потомка скрытой ветки вернуть 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: comment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: Мягко удалить комментарий
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    patch:
+      operationId: updateComment
+      tags:
+      - comments
+      summary: Редактировать комментарий или ответ
+      description: Только автор живого комментария или ответа в живой ветке при текущем can_watch. Недоступный,
+        чужой, удалённый или неверно вложенный ресурс даёт 404. Новый текст обновляет updated_at. Повтор того же
+        текста сохраняет updated_at.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: comment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        '200':
+          description: Комментарий или ответ изменён
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+        '415':
+          $ref: '#/components/responses/E415'
+  /channels/{username}/playlists:
+    get:
+      operationId: listPlaylists
+      tags:
+      - playlists
+      summary: Получить плейлисты канала
+      description: Публичные для всех, приватные дополнительно владельцу канала.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: Получить плейлисты канала
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaylistPage'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /playlists:
+    post:
+      operationId: createPlaylist
+      tags:
+      - playlists
+      summary: Создать плейлист
+      description: В текущем канале.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaylistInput'
+      responses:
+        '201':
+          description: Создать плейлист
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+  /playlists/{playlist_id}:
+    get:
+      operationId: getPlaylist
+      tags:
+      - playlists
+      summary: Открыть плейлист
+      description: PUBLIC либо владелец PRIVATE.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: playlist_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Открыть плейлист
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    patch:
+      operationId: updatePlaylist
+      tags:
+      - playlists
+      summary: Изменить плейлист
+      description: Только владелец.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: playlist_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaylistPatch'
+      responses:
+        '200':
+          description: Изменить плейлист
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    delete:
+      operationId: deletePlaylist
+      tags:
+      - playlists
+      summary: Удалить плейлист
+      description: Только владелец. Удаляет его связи с видео.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: playlist_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: Удалить плейлист
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /playlists/{playlist_id}/items:
+    get:
+      operationId: listItems
+      tags:
+      - playlists
+      summary: Открыть элементы
+      description: Сначала доступ к плейлисту, затем can_watch для каждой строки до пагинации по ручному порядку.
+        Курсор от изменившейся видимой последовательности — 409. Удалённые видео исключаются до расчёта видимого
+        порядка и пагинации.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: playlist_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      responses:
+        '200':
+          description: Открыть элементы
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoPage'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /playlists/{playlist_id}/items/{video_id}:
+    put:
+      operationId: addItem
+      tags:
+      - playlists
+      summary: Добавить видео
+      description: Требуются владение плейлистом и can_watch видео. Идемпотентное добавление в конец. Удалённое видео
+        даёт общий 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: playlist_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: Добавить видео
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    delete:
+      operationId: removeItem
+      tags:
+      - playlists
+      summary: Убрать видео
+      description: Только владелец плейлиста, включая удаление видео после отзыва доступа. Отсутствие строки и успешное
+        удаление дают одинаковый 204. Известную связь с удалённым видео также можно удалить. Повтор возвращает 204.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: playlist_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: Убрать видео
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /videos/{video_id}/reports:
+    post:
+      operationId: createReport
+      tags:
+      - moderation
+      summary: Пожаловаться
+      description: Только авторизованный зритель с can_watch. Повторная открытая жалоба от него — 409. Удалённое
+        видео получает общий 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportInput'
+      responses:
+        '201':
+          description: Пожаловаться
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /moderation/reports:
+    get:
+      operationId: listReports
+      tags:
+      - moderation
+      summary: Получить очередь жалоб
+      description: MODERATOR или ADMIN. Описание жалобы возвращается только при текущем can_watch, иначе null. Остальные
+        поля — id дела и цели, категория, состояние и время. Для дела об удалённом видео description=null.
+      security:
+      - Session: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - RESOLVED
+          - DISMISSED
+          default: OPEN
+      responses:
+        '200':
+          description: Получить очередь жалоб
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /moderation/reports/{report_id}:
+    patch:
+      operationId: reviewReport
+      tags:
+      - moderation
+      summary: Рассмотреть жалобу
+      description: MODERATOR или ADMIN. DISMISS→DISMISSED, остальные→RESOLVED. HIDE/RESTORE также меняют состояние
+        цели и аудит в одном commit. Уже рассмотрена — 409. В ответе description по can_watch после изменения. Для
+        открытого дела об удалённом видео DISMISS и RESOLVE закрывают дело без изменения видео. HIDE и RESTORE дают
+        404 и сохраняют статус дела и аудит. Повторное рассмотрение закрытого дела даёт 409.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+      responses:
+        '200':
+          description: Рассмотреть жалобу
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /moderation/videos/{video_id}:
+    put:
+      operationId: moderateVideo
+      tags:
+      - moderation
+      summary: Скрыть или восстановить видео
+      description: MODERATOR или ADMIN. Для PRIVATE обязателен report_id существующего дела об этом видео, в том
+        числе закрытого. Без основания общий 404. Для PUBLIC дело необязательно. Возвращает 204 без метаданных. Идемпотентно.
+        Удалённое видео получает общий 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Moderate'
+      responses:
+        '204':
+          description: Скрыть или восстановить видео
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /admin/users/{username}/role:
+    get:
+      operationId: getUserRole
+      tags:
+      - users
+      summary: Получить текущую роль пользователя
+      description: Только ADMIN. Полномочия и роль пользователя читаются из актуального состояния БД.
+      security:
+      - Session: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      responses:
+        '200':
+          description: Текущая роль пользователя
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  role:
+                    $ref: '#/components/schemas/Role'
+                required:
+                - role
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    put:
+      operationId: assignRole
+      tags:
+      - users
+      summary: Назначить роль
+      description: Только ADMIN. Защищает последнего ADMIN. Изменение действует для последующих запросов всех сессий.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+      responses:
+        '204':
+          description: Назначить роль
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/channel:
+    patch:
+      operationId: updateChannel
+      tags:
+      - channels
+      summary: Изменить оформление канала
+      description: Только собственный канал, username неизменен.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelPatch'
+      responses:
+        '200':
+          description: Изменить оформление канала
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+  /me/channel/avatar:
+    put:
+      operationId: setAvatar
+      tags:
+      - channels
+      summary: Заменить аватар
+      description: Только владелец. Максимум 2000000 байт, до 4096×4096 пикселей. Проверка и перекодирование в JPEG, затем
+        атомарная смена указателя. Конфликт одновременной замены — 409. 422 для повреждённого изображения или превышения размера
+        кадра.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Заменить аватар
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+  /channels/{username}/avatar:
+    get:
+      operationId: getAvatar
+      tags:
+      - channels
+      summary: Получить аватар
+      description: Публичное изображение существующего канала. Пока изображение отсутствует, возвращает 404.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      responses:
+        '200':
+          description: Получить аватар
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/channel/banner:
+    put:
+      operationId: setBanner
+      tags:
+      - channels
+      summary: Заменить баннер
+      description: Только владелец. Максимум 8000000 байт, до 4096×4096 пикселей. Проверка и перекодирование в JPEG, затем
+        атомарная смена указателя. Конфликт одновременной замены — 409. 422 для повреждённого изображения или превышения размера
+        кадра.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Заменить баннер
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+  /channels/{username}/banner:
+    get:
+      operationId: getBanner
+      tags:
+      - channels
+      summary: Получить баннер
+      description: Публичное изображение существующего канала. Пока изображение отсутствует, возвращает 404.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      responses:
+        '200':
+          description: Получить баннер
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /playlists/{playlist_id}/items/{video_id}/position:
+    put:
+      operationId: moveItem
+      tags:
+      - playlists
+      summary: Изменить порядок элементов
+      description: Только владелец. Передвинуть видимый video_id перед видимым before_video_id того же списка; null
+        означает конец. Самоопора — 422. Отсутствие или недоступность адресованного элемента — 404. Атомарная операция
+        под блокировкой плейлиста. Удалённая цель или опора даёт общий 404.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: playlist_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionInput'
+      responses:
+        '204':
+          description: Изменить порядок элементов
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /playlists/{playlist_id}/unavailable-items:
+    delete:
+      operationId: clearUnavailableItems
+      tags:
+      - playlists
+      summary: Убрать недоступные элементы
+      description: Только владелец. Удаляет все элементы, которые он сейчас не может смотреть. При любом числе удалённых
+        возвращает пустой 204. Очистка включает связи с удалёнными видео.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: playlist_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: Убрать недоступные элементы
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+components:
+  securitySchemes:
+    Session:
+      type: apiKey
+      in: cookie
+      name: yc_session
+      description: HttpOnly cookie непрозрачной серверной сессии со сроком 7 дней.
+    PreAuth:
+      type: apiKey
+      in: cookie
+      name: yc_pre
+      description: Случайный контекст анонимного браузера, HttpOnly, 30 минут.
+    CsrfCookie:
+      type: apiKey
+      in: cookie
+      name: yc_csrf
+      description: Cookie с подписанным токеном; идентичное значение для заголовка берётся из JSON /auth/csrf.
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    Username:
+      type: string
+      pattern: ^[a-z0-9_]{3,32}$
+    Role:
+      type: string
+      enum:
+      - USER
+      - MODERATOR
+      - ADMIN
+    Visibility:
+      type: string
+      enum:
+      - PUBLIC
+      - PRIVATE
+    Moderation:
+      type: string
+      enum:
+      - VISIBLE
+      - HIDDEN
+    Status:
+      type: string
+      enum:
+      - UPLOADING
+      - QUEUED
+      - PROCESSING
+      - READY
+      - FAILED
+    Reaction:
+      type: string
+      enum:
+      - LIKE
+      - DISLIKE
+    Failure:
+      type: string
+      enum:
+      - INVALID_MEDIA
+      - LIMIT_EXCEEDED
+      - PROCESSING_ERROR
+      - UPLOAD_EXPIRED
+    Reason:
+      type: string
+      enum:
+      - SPAM
+      - ABUSE
+      - OTHER
+    ReportStatus:
+      type: string
+      enum:
+      - OPEN
+      - RESOLVED
+      - DISMISSED
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum:
+          - UNAUTHENTICATED
+          - FORBIDDEN
+          - NOT_FOUND
+          - CONFLICT
+          - TOO_LARGE
+          - UNSUPPORTED_MEDIA_TYPE
+          - INVALID_INPUT
+          - RATE_LIMITED
+          - SERVICE_UNAVAILABLE
+        message:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - code
+      - message
+    Credentials:
+      type: object
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          maxLength: 320
+          pattern: ^\s*[a-zA-Z0-9_]{3,32}\s*$
+          description: trim, затем lowercase ASCII; контроль длины после нормализации.
+        email:
+          type: string
+          minLength: 3
+          maxLength: 320
+          description: Вход содержит один @ и печатные ASCII-символы адреса. После trim проверяются синтаксис email и длина
+            до 254. Приводится целиком к нижнему регистру.
+          pattern: ^\s*[!-?A-~]+@[!-?A-~]+\s*$
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+      required:
+      - username
+      - email
+      - password
+    Login:
+      type: object
+      additionalProperties: false
+      properties:
+        identifier:
+          type: string
+          minLength: 1
+          maxLength: 320
+          description: email или username, trim и lowercase ASCII.
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - identifier
+      - password
+    Me:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          $ref: '#/components/schemas/Username'
+        role:
+          $ref: '#/components/schemas/Role'
+        channel_id:
+          type: string
+          format: uuid
+      required:
+      - id
+      - username
+      - role
+      - channel_id
+    Csrf:
+      type: object
+      additionalProperties: false
+      properties:
+        csrf_token:
+          type: string
+          minLength: 1
+          maxLength: 512
+      required:
+      - csrf_token
+    Channel:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          $ref: '#/components/schemas/Username'
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: \S
+        description:
+          type: string
+          minLength: 0
+          maxLength: 2000
+        avatar_url:
+          anyOf:
+          - type: string
+            format: uri-reference
+          - type: 'null'
+        banner_url:
+          anyOf:
+          - type: string
+            format: uri-reference
+          - type: 'null'
+        subscriber_count:
+          type: integer
+          minimum: 0
+        subscribed:
+          type: boolean
+      required:
+      - id
+      - username
+      - display_name
+      - description
+      - avatar_url
+      - banner_url
+      - subscriber_count
+      - subscribed
+    Subscription:
+      type: object
+      additionalProperties: false
+      properties:
+        subscribed:
+          type: boolean
+        subscriber_count:
+          type: integer
+          minimum: 0
+      required:
+      - subscribed
+      - subscriber_count
+    VideoInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        description:
+          type: string
+          minLength: 0
+          maxLength: 5000
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+      required:
+      - title
+      - visibility
+    VideoPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        description:
+          type: string
+          minLength: 0
+          maxLength: 5000
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+      minProperties: 1
+    StudioVideo:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        channel_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        description:
+          type: string
+          minLength: 0
+          maxLength: 5000
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+        moderation:
+          $ref: '#/components/schemas/Moderation'
+        status:
+          $ref: '#/components/schemas/Status'
+        failure_code:
+          anyOf:
+          - $ref: '#/components/schemas/Failure'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        likes_count:
+          type: integer
+          minimum: 0
+          description: Количество реакций LIKE. Доступно только владельцу.
+        dislikes_count:
+          type: integer
+          minimum: 0
+          description: Количество реакций DISLIKE. Доступно только владельцу.
+      required:
+      - likes_count
+      - dislikes_count
+      - id
+      - channel_id
+      - title
+      - description
+      - visibility
+      - moderation
+      - status
+      - failure_code
+      - created_at
+      if:
+        properties:
+          status:
+            const: FAILED
+      then:
+        properties:
+          failure_code:
+            $ref: '#/components/schemas/Failure'
+      else:
+        properties:
+          failure_code:
+            type: 'null'
+    VideoCard:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        channel_id:
+          type: string
+          format: uuid
+        channel_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: \S
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+        duration_ms:
+          type: integer
+          minimum: 1
+        thumbnail_url:
+          type: string
+          format: uri-reference
+        created_at:
+          type: string
+          format: date-time
+        channel_username:
+          $ref: '#/components/schemas/Username'
+      required:
+      - id
+      - channel_id
+      - channel_name
+      - title
+      - visibility
+      - duration_ms
+      - thumbnail_url
+      - created_at
+      - channel_username
+    Variant:
+      type: object
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+          pattern: ^[1-9][0-9]{0,3}x[1-9][0-9]{0,3}$
+        width:
+          type: integer
+          minimum: 2
+          maximum: 1920
+          multipleOf: 2
+        height:
+          type: integer
+          minimum: 2
+          maximum: 1920
+          multipleOf: 2
+        playlist_url:
+          type: string
+          format: uri-reference
+      required:
+      - label
+      - width
+      - height
+      - playlist_url
+      description: Размеры удовлетворяют максимальному боксу 1920×1080 с допустимым поворотом. label равен точной конкатенации
+        десятичной width, ASCII x и десятичной height без ведущих нулей. Межполевое равенство проверяет прикладной валидатор.
+      anyOf:
+      - properties:
+          width:
+            maximum: 1080
+      - properties:
+          height:
+            maximum: 1080
+    Watch:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        channel_id:
+          type: string
+          format: uuid
+        channel_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: \S
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+        duration_ms:
+          type: integer
+          minimum: 1
+        thumbnail_url:
+          type: string
+          format: uri-reference
+        created_at:
+          type: string
+          format: date-time
+        description:
+          type: string
+          minLength: 0
+          maxLength: 5000
+        master_url:
+          type: string
+          format: uri-reference
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Variant'
+          minItems: 1
+        like_count:
+          type: integer
+          minimum: 0
+        my_reaction:
+          anyOf:
+          - $ref: '#/components/schemas/Reaction'
+          - type: 'null'
+        comment_count:
+          type: integer
+          minimum: 0
+        channel_username:
+          $ref: '#/components/schemas/Username'
+        my_open_report:
+          type: boolean
+      required:
+      - id
+      - channel_id
+      - channel_name
+      - title
+      - visibility
+      - duration_ms
+      - thumbnail_url
+      - created_at
+      - description
+      - master_url
+      - variants
+      - like_count
+      - my_reaction
+      - comment_count
+      - channel_username
+      - my_open_report
+    ReactInput:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: '#/components/schemas/Reaction'
+      required:
+      - kind
+    Reactions:
+      type: object
+      additionalProperties: false
+      properties:
+        like_count:
+          type: integer
+          minimum: 0
+        my_reaction:
+          anyOf:
+          - $ref: '#/components/schemas/Reaction'
+          - type: 'null'
+      required:
+      - like_count
+      - my_reaction
+    Grant:
+      type: object
+      additionalProperties: false
+      properties:
+        username:
+          $ref: '#/components/schemas/Username'
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - username
+      - created_at
+    CommentInput:
+      type: object
+      additionalProperties: false
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+      required:
+      - content
+    ReplyInput:
+      type: object
+      additionalProperties: false
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: \S
+        reply_to_id:
+          type: string
+          format: uuid
+      required:
+      - content
+      - reply_to_id
+    Comment:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        video_id:
+          type: string
+          format: uuid
+        parent_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        reply_to_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        author:
+          anyOf:
+          - $ref: '#/components/schemas/Username'
+          - type: 'null'
+        content:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 4000
+            pattern: \S
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deleted:
+          type: boolean
+        reply_count:
+          type: integer
+          minimum: 0
+          description: Количество живых ответов у живого корня. Для ответа равно нулю.
+      required:
+      - id
+      - video_id
+      - parent_id
+      - reply_to_id
+      - author
+      - content
+      - created_at
+      - updated_at
+      - deleted
+      - reply_count
+      allOf:
+      - if:
+          properties:
+            deleted:
+              const: true
+        then:
+          properties:
+            content:
+              type: 'null'
+            author:
+              type: 'null'
+        else:
+          properties:
+            content:
+              type: string
+            author:
+              type: string
+      - if:
+          properties:
+            parent_id:
+              type: 'null'
+        then:
+          properties:
+            reply_to_id:
+              type: 'null'
+        else:
+          properties:
+            reply_to_id:
+              type: string
+              format: uuid
+            reply_count:
+              const: 0
+    PlaylistInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        description:
+          type: string
+          minLength: 0
+          maxLength: 2000
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+      required:
+      - title
+      - visibility
+    PlaylistPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        description:
+          type: string
+          minLength: 0
+          maxLength: 2000
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+      minProperties: 1
+    Playlist:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        channel_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: \S
+        description:
+          type: string
+          minLength: 0
+          maxLength: 2000
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - channel_id
+      - title
+      - description
+      - visibility
+      - created_at
+    ReportInput:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          $ref: '#/components/schemas/Reason'
+        description:
+          anyOf:
+          - type: string
+            minLength: 0
+            maxLength: 1000
+          - type: 'null'
+      required:
+      - reason
+    Report:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        video_id:
+          type: string
+          format: uuid
+        reason:
+          $ref: '#/components/schemas/Reason'
+        description:
+          anyOf:
+          - type: string
+            minLength: 0
+            maxLength: 1000
+          - type: 'null'
+        status:
+          $ref: '#/components/schemas/ReportStatus'
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - video_id
+      - reason
+      - description
+      - status
+      - created_at
+    Review:
+      type: object
+      additionalProperties: false
+      properties:
+        decision:
+          type: string
+          enum:
+          - DISMISS
+          - RESOLVE
+          - HIDE
+          - RESTORE
+      required:
+      - decision
+    Moderate:
+      type: object
+      additionalProperties: false
+      properties:
+        moderation:
+          $ref: '#/components/schemas/Moderation'
+        report_id:
+          type: string
+          format: uuid
+      required:
+      - moderation
+    RoleInput:
+      type: object
+      additionalProperties: false
+      properties:
+        role:
+          $ref: '#/components/schemas/Role'
+      required:
+      - role
+    SubscriptionChannel:
+      type: object
+      additionalProperties: false
+      properties:
+        channel:
+          $ref: '#/components/schemas/Channel'
+          description: Подписанный канал.
+          properties:
+            subscribed:
+              const: true
+        videos:
+          $ref: '#/components/schemas/VideoPage'
+          description: Первые восемь доступных публичных видео и курсор продолжения.
+          properties:
+            items:
+              maxItems: 8
+      required:
+      - channel
+      - videos
+    SubscriptionChannelPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/SubscriptionChannel'
+        next_cursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+          - type: 'null'
+      required:
+      - items
+      - next_cursor
+    VideoPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VideoCard'
+        next_cursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+          - type: 'null'
+      required:
+      - items
+      - next_cursor
+    StudioPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudioVideo'
+        next_cursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+          - type: 'null'
+      required:
+      - items
+      - next_cursor
+    GrantPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+        next_cursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+          - type: 'null'
+      required:
+      - items
+      - next_cursor
+    CommentPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+        next_cursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+          - type: 'null'
+      required:
+      - items
+      - next_cursor
+    PlaylistPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Playlist'
+        next_cursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+          - type: 'null'
+      required:
+      - items
+      - next_cursor
+    ReportPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Report'
+        next_cursor:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 2048
+          - type: 'null'
+      required:
+      - items
+      - next_cursor
+    ChannelPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: \S
+        description:
+          type: string
+          minLength: 0
+          maxLength: 2000
+      minProperties: 1
+    PositionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        before_video_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      required:
+      - before_video_id
+  responses:
+    E401:
+      description: Требуется действующая сессия.
+      headers:
+        Cache-Control:
+          description: private, no-store
+          schema:
+            type: string
+            const: private, no-store
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                code:
+                  const: UNAUTHENTICATED
+    E403:
+      description: Ошибка CSRF, недостаточная роль либо недопустимая операция.
+      headers:
+        Cache-Control:
+          description: private, no-store
+          schema:
+            type: string
+            const: private, no-store
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                code:
+                  const: FORBIDDEN
+    E404:
+      description: Ресурс отсутствует или недоступен. Одинаковое тело.
+      headers:
+        Cache-Control:
+          description: private, no-store
+          schema:
+            type: string
+            const: private, no-store
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                code:
+                  const: NOT_FOUND
+    E409:
+      description: Конфликт состояния или уникальности.
+      headers:
+        Cache-Control:
+          description: private, no-store
+          schema:
+            type: string
+            const: private, no-store
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                code:
+                  const: CONFLICT
+    E413:
+      description: Превышен лимит байтов.
+      headers:
+        Cache-Control:
+          description: private, no-store
+          schema:
+            type: string
+            const: private, no-store
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                code:
+                  const: TOO_LARGE
+    E415:
+      description: Неподдерживаемый Content-Type.
+      headers:
+        Cache-Control:
+          description: private, no-store
+          schema:
+            type: string
+            const: private, no-store
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                code:
+                  const: UNSUPPORTED_MEDIA_TYPE
+    E422:
+      description: Некорректные параметры, поля, курсор или пустая загрузка.
+      headers:
+        Cache-Control:
+          description: private, no-store
+          schema:
+            type: string
+            const: private, no-store
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                code:
+                  const: INVALID_INPUT
+    E429:
+      description: Превышен лимит запросов или одновременных загрузок.
+      headers:
+        Cache-Control:
+          description: private, no-store
+          schema:
+            type: string
+            const: private, no-store
+        Retry-After:
+          description: Секунды до повтора
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                code:
+                  const: RATE_LIMITED
+    E503:
+      description: Временная недоступность сервиса.
+      headers:
+        Cache-Control:
+          description: private, no-store
+          schema:
+            type: string
+            const: private, no-store
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - properties:
+                code:
+                  const: SERVICE_UNAVAILABLE
+  parameters:
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      description: Точный публичный origin (схема, хост, эффективный порт). Браузер отправляет автоматически, иной клиент
+        задаёт явно. Отсутствие, null или несовпадение дают 403 при допустимой аутентификации.
+      schema:
+        type: string
+        format: uri

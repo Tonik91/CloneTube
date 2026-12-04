@@ -1,0 +1,342 @@
+name: clonetube
+
+x-postgres-image: &postgres-image postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+x-service-secrets-groups: &service-secrets-groups
+  - "${CLONETUBE_SECRET_GID:?Run deploy.sh to prepare service secrets}"
+x-db-environment: &db-environment
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: clonetube
+x-application: &application
+  image: clonetube/backend:foundation
+  platform: linux/amd64
+  build:
+    context: .
+    dockerfile: infra/backend/Dockerfile
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  group_add: *service-secrets-groups
+x-codec-scratch: &codec-scratch
+  type: bind
+  source: ${CLONETUBE_CODEC_STATE_DIR:-/var/lib/youtube-clone-codec/unprovisioned}/scratch
+  target: /scratch
+  bind:
+    create_host_path: false
+x-codec-ipc: &codec-ipc
+  type: bind
+  source: ${CLONETUBE_CODEC_STATE_DIR:-/var/lib/youtube-clone-codec/unprovisioned}/ipc
+  target: /run/clonetube-codec
+  bind:
+    create_host_path: false
+
+x-secret-db_admin_password: &secret-db_admin_password
+  type: bind
+  source: ${CLONETUBE_STATE_DIR:?Run deploy.sh to prepare service secrets}/secrets/db_admin_password
+  target: /run/secrets/db_admin_password
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-secret-db_owner_password: &secret-db_owner_password
+  type: bind
+  source: ${CLONETUBE_STATE_DIR:?Run deploy.sh to prepare service secrets}/secrets/db_owner_password
+  target: /run/secrets/db_owner_password
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-secret-db_app_password: &secret-db_app_password
+  type: bind
+  source: ${CLONETUBE_STATE_DIR:?Run deploy.sh to prepare service secrets}/secrets/db_app_password
+  target: /run/secrets/db_app_password
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-secret-minio_root_user: &secret-minio_root_user
+  type: bind
+  source: ${CLONETUBE_STATE_DIR:?Run deploy.sh to prepare service secrets}/secrets/minio_root_user
+  target: /run/secrets/minio_root_user
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-secret-minio_root_password: &secret-minio_root_password
+  type: bind
+  source: ${CLONETUBE_STATE_DIR:?Run deploy.sh to prepare service secrets}/secrets/minio_root_password
+  target: /run/secrets/minio_root_password
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-secret-s3_api_secret: &secret-s3_api_secret
+  type: bind
+  source: ${CLONETUBE_STATE_DIR:?Run deploy.sh to prepare service secrets}/secrets/s3_api_secret
+  target: /run/secrets/s3_api_secret
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-secret-s3_worker_secret: &secret-s3_worker_secret
+  type: bind
+  source: ${CLONETUBE_STATE_DIR:?Run deploy.sh to prepare service secrets}/secrets/s3_worker_secret
+  target: /run/secrets/s3_worker_secret
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-secret-csrf_secret: &secret-csrf_secret
+  type: bind
+  source: ${CLONETUBE_STATE_DIR:?Run deploy.sh to prepare service secrets}/secrets/csrf_secret
+  target: /run/secrets/csrf_secret
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  postgres:
+    image: *postgres-image
+    platform: linux/amd64
+    environment:
+      POSTGRES_DB: clonetube
+      POSTGRES_USER: clonetube_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    volumes:
+      - *secret-db_admin_password
+      - postgres_data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          pg_isready -q -h 127.0.0.1 -U clonetube_admin -d clonetube &&
+          PGPASSWORD=$$(cat /run/secrets/db_admin_password)
+          psql -h 127.0.0.1 -U clonetube_admin -d clonetube -tAqc 'SELECT 1' >/dev/null
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  postgres-init:
+    image: *postgres-image
+    platform: linux/amd64
+    user: "10001:10001"
+    entrypoint: ["/bin/sh", "/opt/clonetube/init.sh"]
+    group_add: *service-secrets-groups
+    volumes:
+      - *secret-db_admin_password
+      - *secret-db_owner_password
+      - *secret-db_app_password
+      - ./infra/postgres/init.sh:/opt/clonetube/init.sh:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  minio:
+    image: clonetube/minio-ce:2025-10-15
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: infra/minio/Dockerfile
+      target: server
+      provenance: false
+    command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER_FILE: /run/secrets/minio_root_user
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_root_password
+      MINIO_API_STALE_UPLOADS_EXPIRY: 24h
+      MINIO_API_STALE_UPLOADS_CLEANUP_INTERVAL: 6h
+      MINIO_BROWSER: "off"
+    group_add: *service-secrets-groups
+    volumes:
+      - *secret-minio_root_user
+      - *secret-minio_root_password
+      - minio_data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  minio-init:
+    image: clonetube/minio-client:2025-08-13
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: infra/minio/Dockerfile
+      target: client
+    user: "10001:10001"
+    entrypoint: ["/bin/sh", "/opt/clonetube/init.sh"]
+    group_add: *service-secrets-groups
+    volumes:
+      - *secret-minio_root_user
+      - *secret-minio_root_password
+      - *secret-s3_api_secret
+      - *secret-s3_worker_secret
+      - ./infra/minio/init.sh:/opt/clonetube/init.sh:ro
+      - ./infra/minio/api-policy.json:/etc/clonetube/api-policy.json:ro
+      - ./infra/minio/worker-policy.json:/etc/clonetube/worker-policy.json:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [data]
+    depends_on:
+      minio:
+        condition: service_healthy
+
+  migrate:
+    <<: *application
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *db-environment
+      DB_USER: clonetube_owner
+      DB_APP_USER: clonetube_app
+      DB_PASSWORD_FILE: /run/secrets/db_owner_password
+    networks: [data]
+    depends_on:
+      postgres-init:
+        condition: service_completed_successfully
+    volumes:
+      - *secret-db_owner_password
+
+  api:
+    <<: *application
+    environment:
+      <<: *db-environment
+      DB_USER: clonetube_app
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+      CLONETUBE_ORIGIN: ${CLONETUBE_ORIGIN:-http://localhost:${CLONETUBE_PORT:-8080}}
+      CLONETUBE_PROFILE: ${CLONETUBE_PROFILE:-demo}
+      CLONETUBE_DEMO_LAN_IP: ${CLONETUBE_DEMO_LAN_IP:-}
+      CSRF_SECRET_FILE: /run/secrets/csrf_secret
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_BUCKET: clonetube
+      S3_ACCESS_KEY_ID: clonetube-api
+      S3_SECRET_ACCESS_KEY_FILE: /run/secrets/s3_api_secret
+      S3_REGION: us-east-1
+    networks: [edge, data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/internal/ready', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    volumes:
+      - *secret-db_app_password
+      - *secret-s3_api_secret
+      - *secret-csrf_secret
+
+  codec:
+    image: clonetube/codec:9.1
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: infra/codec/Dockerfile
+    user: "65532:65532"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - *codec-scratch
+      - *codec-ipc
+    cpus: 1.75
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 128
+    stop_grace_period: 6s
+    healthcheck:
+      test: ["CMD", "python3", "/opt/codec/supervisor.py", "--health"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: always
+
+  worker:
+    <<: *application
+    user: "65532:65532"
+    command: ["python", "-m", "app.commands.media_worker"]
+    environment:
+      <<: *db-environment
+      DB_USER: clonetube_app
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_BUCKET: clonetube
+      S3_ACCESS_KEY_ID: clonetube-worker
+      S3_SECRET_ACCESS_KEY_FILE: /run/secrets/s3_worker_secret
+      S3_REGION: us-east-1
+      CLONETUBE_CODEC_PAIR_ID: worker-1
+    volumes:
+      - *codec-scratch
+      - *codec-ipc
+      - *secret-db_app_password
+      - *secret-s3_worker_secret
+    networks: [data]
+    cpus: 0.25
+    mem_limit: 512m
+    memswap_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.commands.media_worker", "--healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    depends_on:
+      codec:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+
+  nginx:
+    image: clonetube/frontend:foundation
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: infra/nginx/Dockerfile
+    ports:
+      - "${CLONETUBE_DEMO_LAN_IP:-127.0.0.1}:${CLONETUBE_PORT:-8080}:8080"
+    networks: [edge]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "/bin/sh", "/usr/local/bin/nginx-healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+        restart: true
+      worker:
+        condition: service_healthy
+
+networks:
+  edge: {}
+  data:
+    internal: true
+
+volumes:
+  postgres_data:
+  minio_data:
