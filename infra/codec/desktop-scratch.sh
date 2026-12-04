@@ -5,8 +5,8 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/loop-geometry.sh"
 
 die() { printf 'Desktop scratch: %s\n' "$*" >&2; exit 1; }
 (( EUID == 0 )) || die 'Requires sudo'
-[[ $# == 2 && ( $1 == up || $1 == down ) && $2 =~ ^[a-f0-9]{64}$ ]] ||
-    die 'Expected up/down and an installation state hash'
+[[ $# == 2 && ( $1 == up || $1 == down || $1 == purge-preview ) && $2 =~ ^[a-f0-9]{64}$ ]] ||
+    die 'Expected up/down/purge-preview and an installation state hash'
 
 action=$1
 base=/var/lib/youtube-clone-desktop-codec
@@ -24,7 +24,7 @@ private_directory() {
 
 for dir in "$base" "$pair"; do
     if [[ ! -e $dir && ! -L $dir ]]; then
-        if [[ $action == down ]]; then exit 0; fi
+        if [[ $action != up ]]; then exit 0; fi
         mkdir -m 0700 -- "$dir"
     fi
     private_directory "$dir" 0:0
@@ -73,7 +73,7 @@ verify_mount() {
 if [[ -e $ipc ]]; then private_directory "$ipc" 65532:65532; fi
 if [[ ! -e $backing && ! -L $backing ]]; then
     [[ ! -e $scratch ]] || die 'Backing file missing for existing scratch path'
-    if [[ $action == down ]]; then exit 0; fi
+    if [[ $action != up ]]; then exit 0; fi
     scratch_create
 fi
 verify_backing
@@ -96,8 +96,19 @@ elif [[ $action == up ]]; then
     verify_mount
 fi
 
-if [[ $action == down ]]; then
+if [[ $action != up ]]; then
     scratch_release
+    if [[ $action == purge-preview ]]; then
+        if [[ -e $scratch ]]; then
+            private_directory "$scratch" 0:0
+            rmdir -- "$scratch"
+        fi
+        if [[ -e $ipc ]]; then
+            if mountpoint -q -- "$ipc"; then die 'Unexpected IPC mount'; fi
+            rm -rf --one-file-system -- "$ipc"
+        fi
+        rm -- "$backing"
+    fi
     exit
 fi
 if [[ ! -e $ipc ]]; then install -d -m 0700 -o 65532 -g 65532 -- "$ipc"; fi

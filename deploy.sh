@@ -10,7 +10,17 @@ die() {
 
 repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 cd -- "$repo_dir"
-project=${CLONETUBE_PROJECT_NAME:-clonetube}
+preview=false
+if [[ ${1:-} == --preview ]]; then
+    preview=true
+    shift
+    project=clonetube-preview
+    export CLONETUBE_PROFILE=demo CLONETUBE_PORT=18094 CLONETUBE_ORIGIN=http://localhost:18094
+    export CLONETUBE_DEMO_LAN_IP=
+else
+    project=${CLONETUBE_PROJECT_NAME:-clonetube}
+    [[ $project != clonetube-preview ]] || die 'Use ./deploy.sh --preview for the reserved preview project'
+fi
 [[ $project =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die 'Invalid CLONETUBE_PROJECT_NAME'
 profile=${CLONETUBE_PROFILE:-demo}
 CLONETUBE_DEMO_LAN_IP=${CLONETUBE_DEMO_LAN_IP:-}
@@ -34,6 +44,11 @@ fi
 if [[ $project == clonetube-dev ]]; then
     default_state=/var/lib/youtube-clone/dev
 fi
+if [[ $preview == true ]]; then
+    preview_state=${default_state}-preview
+    [[ ! -L $preview_state ]] || die 'Preview installation state may not be a symlink'
+    CLONETUBE_STATE_DIR=$preview_state
+fi
 CLONETUBE_STATE_DIR=$(realpath -m -- "${CLONETUBE_STATE_DIR:-$default_state}")
 case "$CLONETUBE_STATE_DIR/" in
     "$repo_dir/"*) die 'Store installation state outside the checkout' ;;
@@ -45,16 +60,23 @@ esac
 export CLONETUBE_STATE_DIR CLONETUBE_SECRET_GID
 
 docker_bootstrap_pending=/var/lib/youtube-clone-docker/pending
-if (( EUID == 0 && $# == 0 )) && [[ -f $docker_bootstrap_pending ]]; then
+if [[ $preview == false ]] && (( EUID == 0 && $# == 0 )) && [[ -f $docker_bootstrap_pending ]]; then
     bash "$repo_dir/infra/docker/install-ubuntu.sh"
 elif ! command -v docker >/dev/null; then
-    (( $# == 0 )) || die 'Docker Engine is required for this command'
+    [[ $preview == false && $# == 0 ]] || die 'Docker Engine is required for this command'
     (( EUID == 0 )) || die 'On a clean Ubuntu Server, run sudo ./deploy.sh to install Docker Engine'
     bash "$repo_dir/infra/docker/install-ubuntu.sh"
 fi
 docker info >/dev/null 2>&1 || die 'Docker Engine is unavailable to the current user'
 docker compose version >/dev/null || die 'Docker Compose plugin is required'
 compose=(docker compose --project-name "$project")
+compose_up=(up --build)
+compose_run=(run)
+if [[ $preview == true ]]; then
+    compose+=(--env-file /dev/null -f compose.yaml -f compose.preview.yaml)
+    compose_up=(up --no-build --pull never)
+    compose_run=(run --pull never)
+fi
 
 private_directory() {
     local path=$1
@@ -63,8 +85,18 @@ private_directory() {
         die "Expected an owner-only directory: $path"
 }
 
+lock_installation_state() {
+    local lock=$CLONETUBE_STATE_DIR/deploy.lock
+    [[ ! -L $lock && ( ! -e $lock || ( -f $lock && $(stat -c '%u %h' -- "$lock") == "$EUID 1" ) ) ]] ||
+        die 'Invalid installation lock'
+    exec {lock_fd}>>"$lock"
+    flock -x "$lock_fd"
+}
+
 receipt=$CLONETUBE_STATE_DIR/compose-project
 installation_volume=${project}_installation
+postgres_volume=${project}_postgres_data
+minio_volume=${project}_minio_data
 state_hash=$(printf '%s' "$CLONETUBE_STATE_DIR" | sha256sum)
 state_hash=${state_hash%% *}
 desktop=false
@@ -134,16 +166,91 @@ reconcile_desktop_pair() {
         done <<<"$containers"
     fi
     if [[ $desktop_bind_refreshed == true ]]; then
-        "${compose[@]}" up --build --no-deps --force-recreate -d codec worker || return
+        "${compose[@]}" "${compose_up[@]}" --no-deps --force-recreate -d codec worker || return
     fi
+}
+
+validate_preview_images() {
+    [[ $preview == true ]] || return 0
+    local images image platform
+    images=$("${compose[@]}" config --images) ||
+        die 'Preview requires Compose support for !reset and the preview configuration'
+    while IFS= read -r image; do
+        platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image" 2>/dev/null) ||
+            die "Required preview image is missing locally: $image"
+        [[ $platform == linux/amd64 ]] || die "Preview requires a linux/amd64 image: $image"
+    done < <(sort -u <<<"$images")
+}
+
+validate_preview_data_volumes() {
+    local volume owner
+    for volume in "$postgres_volume" "$minio_volume"; do
+        if grep -Fxq "$volume" <<<"$1"; then
+            owner=$(docker volume inspect --format '{{index .Labels "com.docker.compose.project"}}' "$volume") ||
+                die "Cannot verify preview volume: $volume"
+            [[ $owner == "$project" ]] || die "Volume does not belong to preview: $volume"
+        fi
+    done
 }
 
 privileged=()
 if (( EUID != 0 )); then privileged=(sudo --); fi
 
+if [[ $preview == true && ( ${1:-} == --stop || ${1:-} == --purge ) ]]; then
+    [[ $# == 1 ]] || die 'Usage: ./deploy.sh --preview {--stop|--purge}'
+    [[ -d $CLONETUBE_STATE_DIR && $(stat -c '%u %a' -- "$CLONETUBE_STATE_DIR") == "$EUID 700" ]] ||
+        die 'Use the existing owner-only preview installation state'
+    lock_installation_state
+    validate_project_receipt
+    if [[ $1 == --stop ]]; then
+        validate_installation_volume
+        "${compose[@]}" stop
+    else
+        # The receipt binds the state to this project. Check actual ownership
+        # too before Compose removes any volume with a matching name.
+        volume_names=$(docker volume ls --format '{{.Name}}') || die 'Cannot list Docker volumes'
+        installation_found=false
+        if grep -Fxq "$installation_volume" <<<"$volume_names"; then
+            validate_installation_volume
+            validate_preview_data_volumes "$volume_names"
+            installation_found=true
+            "${compose[@]}" down --volumes
+            volume_names=$(docker volume ls --format '{{.Name}}') || die 'Cannot list Docker volumes'
+        fi
+
+        # Compose may warn about resources in use and still exit successfully.
+        # Also check this on a retry after the marker has already been removed.
+        containers=$(docker ps -aq --filter "label=com.docker.compose.project=$project") ||
+            die 'Cannot list preview containers'
+        networks=$(docker network ls --quiet --filter "label=com.docker.compose.project=$project") ||
+            die 'Cannot list preview networks'
+        if [[ -n $containers || -n $networks ]] || grep -Fxq -e "$postgres_volume" -e "$minio_volume" <<<"$volume_names"; then
+            die 'Preview containers, networks or data volumes remain after shutdown'
+        fi
+
+        if [[ $installation_found == true ]]; then
+            if [[ $desktop == true ]]; then
+                "${privileged[@]}" bash "$repo_dir/infra/codec/desktop-scratch.sh" purge-preview "$state_hash" ||
+                    die 'Preview scratch release failed'
+            fi
+            docker volume rm "$installation_volume" >/dev/null
+        fi
+        rm -rf --one-file-system -- "$CLONETUBE_STATE_DIR/secrets" "$CLONETUBE_STATE_DIR/credentials"
+        rm -f -- "$receipt"
+        printf 'CloneTube: preview data removed\n'
+    fi
+    exit
+fi
+
 if [[ ${1:-} == --compose ]]; then
     shift
     [[ $# -gt 0 ]] || die "Pass a Compose command after --compose"
+    if [[ $preview == true ]]; then
+        case $1 in
+            config|images|logs|port|ps) ;;
+            *) die 'Preview Compose diagnostics support config, images, logs, port and ps' ;;
+        esac
+    fi
     validate_project_receipt
     validate_installation_volume
     validate_secrets
@@ -156,25 +263,25 @@ if [[ ${1:-} == --desktop-scratch ]]; then
         die 'Desktop scratch requires Docker Desktop on WSL2'
     [[ -d $CLONETUBE_STATE_DIR && $(stat -c '%u %a' -- "$CLONETUBE_STATE_DIR") == "$EUID 700" ]] ||
         die 'Use the existing owner-only installation state'
-    lock=$CLONETUBE_STATE_DIR/deploy.lock
-    [[ ! -L $lock && ( ! -e $lock || ( -f $lock && $(stat -c '%u %h' -- "$lock") == "$EUID 1" ) ) ]] ||
-        die 'Invalid installation lock'
-    exec {lock_fd}>>"$lock"
-    flock -x "$lock_fd"
+    lock_installation_state
     validate_project_receipt
     validate_installation_volume
     export CLONETUBE_CODEC_STATE_DIR=/var/lib/youtube-clone-desktop-codec/$state_hash
     helper=$repo_dir/infra/codec/desktop-scratch.sh
     if [[ $2 == up ]]; then
         validate_secrets
-        docker volume inspect "${project}_postgres_data" "${project}_minio_data" >/dev/null
+        validate_preview_images
+        docker volume inspect "$postgres_volume" "$minio_volume" >/dev/null
+        if [[ $preview == true ]]; then
+            validate_preview_data_volumes "$(printf '%s\n' "$postgres_volume" "$minio_volume")"
+        fi
         prepare_desktop_scratch
         reconcile_desktop_pair || die 'Cannot recreate the Docker Desktop codec pair'
-        "${compose[@]}" up --build -d --wait --wait-timeout 180 worker codec api nginx
+        "${compose[@]}" "${compose_up[@]}" -d --wait --wait-timeout 180 worker codec api nginx
     else
         "${compose[@]}" stop worker codec
         "${compose[@]}" rm -f worker codec
-        sudo -- bash "$helper" down "$state_hash"
+        "${privileged[@]}" bash "$helper" down "$state_hash"
     fi
     exit
 fi
@@ -183,8 +290,9 @@ if [[ ${1:-} == --resume-init ]]; then
     resume_init=true
     shift
 fi
-(( $# == 0 )) || die 'Usage: ./deploy.sh [--resume-init | --compose COMMAND... | --desktop-scratch {up|down}]'
+(( $# == 0 )) || die 'Usage: ./deploy.sh [--preview] [--resume-init | --compose COMMAND... | --desktop-scratch {up|down}]'
 
+validate_preview_images
 
 verify_legacy_mounts() {
     local service=$1 volume=$2 data_dir=$3 container error secret
@@ -204,15 +312,12 @@ verify_legacy_mounts() {
 }
 
 private_directory "$CLONETUBE_STATE_DIR"
-lock=$CLONETUBE_STATE_DIR/deploy.lock
-[[ ! -L $lock && ( ! -e $lock || ( -f $lock && $(stat -c '%u %h' -- "$lock") == "$EUID 1" ) ) ]] ||
-    die 'Invalid installation lock'
-exec {lock_fd}>>"$lock"
-flock -x "$lock_fd"
+lock_installation_state
 
 volume_names=$(docker volume ls --format '{{.Name}}') || die 'Cannot list Docker volumes'
-postgres_volume=${project}_postgres_data
-minio_volume=${project}_minio_data
+if [[ $preview == true ]]; then
+    validate_preview_data_volumes "$volume_names"
+fi
 datastores_exist=false
 if grep -Fxq -e "$postgres_volume" -e "$minio_volume" <<<"$volume_names"; then
     datastores_exist=true
@@ -232,6 +337,10 @@ elif [[ -e $receipt || -L $receipt ]]; then
     existing=true
 elif [[ $datastores_exist == true ]] || grep -Fxq "$installation_volume" <<<"$volume_names"; then
     die 'Installation volumes already exist. Restore their original installation state and project receipt.'
+elif [[ $preview == true ]]; then
+    containers=$(docker ps -aq --filter "label=com.docker.compose.project=$project") ||
+        die 'Cannot list preview containers'
+    [[ -z $containers ]] || die 'Preview containers exist without an installation receipt'
 fi
 
 if ! grep -Fxq "$installation_volume" <<<"$volume_names"; then
@@ -302,7 +411,7 @@ write_bootstrap_manifest() {
 credentials_dir=$CLONETUBE_STATE_DIR/credentials
 private_directory "$credentials_dir"
 seed_file=$credentials_dir/seed.json
-bootstrap=("${compose[@]}" run --rm --no-deps -T api python -m app.commands.bootstrap)
+bootstrap=("${compose[@]}" "${compose_run[@]}" --rm --no-deps -T api python -m app.commands.bootstrap)
 
 if [[ ! -e $seed_file && ! -L $seed_file ]]; then
     [[ $datastores_exist == false ]] || die 'Restore the missing bootstrap manifest for this installation'
@@ -322,10 +431,10 @@ fi
 
 "${compose[@]}" config --quiet
 printf 'CloneTube: applying migrations and account bootstrap\n'
-"${compose[@]}" up --build -d migrate
+"${compose[@]}" "${compose_up[@]}" -d migrate
 "${compose[@]}" wait migrate
 if [[ $profile == demo ]]; then
-    "${compose[@]}" run --rm --no-deps -T --user "$EUID:$CLONETUBE_SECRET_GID" \
+    "${compose[@]}" "${compose_run[@]}" --rm --no-deps -T --user "$EUID:$CLONETUBE_SECRET_GID" \
         --volume "$credentials_dir:/run/clonetube-credentials" api python -m app.commands.bootstrap \
         /run/clonetube-credentials/seed.json --profile demo --extend-demo </dev/null ||
         die 'Cannot prepare demo account credentials. Check the original owner-only seed manifest.'
@@ -337,11 +446,15 @@ if [[ $desktop == true ]]; then
 fi
 
 printf 'CloneTube: waiting for the application and media worker\n'
-if ! "${compose[@]}" up --build -d --wait --wait-timeout 180; then
+if ! "${compose[@]}" "${compose_up[@]}" -d --wait --wait-timeout 180; then
     "${compose[@]}" ps --all
     die 'CloneTube did not reach readiness'
 fi
+if [[ $preview == true ]]; then
+    printf 'CloneTube: preview services reached readiness in %s s\n' "$SECONDS"
+fi
 if [[ $profile == demo ]]; then
+    demo_started=$SECONDS
     demo_state=$credentials_dir/demo
     demo_uid=$EUID
     if (( demo_uid == 0 )); then demo_uid=10001; fi
@@ -351,10 +464,13 @@ if [[ $profile == demo ]]; then
     [[ -d $demo_state && ! -L $demo_state && $(stat -c '%u %a' -- "$demo_state") == "$demo_uid 700" ]] ||
         die 'Restore the owner-only demo content directory'
     printf 'CloneTube: preparing demo content and waiting for READY videos\n'
-    if ! "${compose[@]}" run --rm --no-deps -T --user "$demo_uid:$CLONETUBE_SECRET_GID" \
+    if ! "${compose[@]}" "${compose_run[@]}" --rm --no-deps -T --user "$demo_uid:$CLONETUBE_SECRET_GID" \
         --volume "$demo_state:/run/clonetube-demo" api \
         python -m app.commands.demo --profile demo --state-dir /run/clonetube-demo - <"$seed_file"; then
         die 'Demo content is not ready. Check the stage above and the worker/codec logs, then rerun ./deploy.sh.'
+    fi
+    if [[ $preview == true ]]; then
+        printf 'CloneTube: preview demo preparation took %s s\n' "$((SECONDS - demo_started))"
     fi
 fi
 binding=$("${compose[@]}" port nginx 8080)

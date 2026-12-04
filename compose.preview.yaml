@@ -1,0 +1,17 @@
+# Used by deploy.sh --preview with the regular runtime configuration.
+x-local-image: &local-image
+  pull_policy: never
+x-prebuilt-service: &prebuilt-service
+  <<: *local-image
+  build: !reset null
+
+services:
+  postgres: *local-image
+  postgres-init: *local-image
+  minio: *prebuilt-service
+  minio-init: *prebuilt-service
+  migrate: *prebuilt-service
+  api: *prebuilt-service
+  codec: *prebuilt-service
+  worker: *prebuilt-service
+  nginx: *prebuilt-service
