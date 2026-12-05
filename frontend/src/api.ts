@@ -353,16 +353,16 @@ export async function updatePlaylist(id: string, input: PlaylistInput, signal: A
   return json<Playlist>(playlistPath(id), { ...mutationJson(input, await csrfToken(signal), "PATCH"), signal });
 }
 
-async function playlistMutation(path: string, method: "PUT" | "DELETE", signal: AbortSignal) {
-  await request(path, { method, headers: { "X-CSRF-Token": await csrfToken(signal) }, signal });
+async function playlistMutation(path: string, method: "PUT" | "DELETE", signal: AbortSignal, token?: string) {
+  await request(path, { method, headers: { "X-CSRF-Token": token ?? await csrfToken(signal) }, signal });
 }
 
 export function deletePlaylist(id: string, signal: AbortSignal) {
   return playlistMutation(playlistPath(id), "DELETE", signal);
 }
 
-export function setPlaylistItem(id: string, videoId: string, added: boolean, signal: AbortSignal) {
-  return playlistMutation(`${playlistPath(id)}/items/${encodeURIComponent(videoId)}`, added ? "PUT" : "DELETE", signal);
+export function setPlaylistItem(id: string, videoId: string, added: boolean, signal: AbortSignal, token?: string) {
+  return playlistMutation(`${playlistPath(id)}/items/${encodeURIComponent(videoId)}`, added ? "PUT" : "DELETE", signal, token);
 }
 
 export async function movePlaylistItem(id: string, videoId: string, before: string | null, signal: AbortSignal) {

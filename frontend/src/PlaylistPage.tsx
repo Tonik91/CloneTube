@@ -327,7 +327,9 @@ export function PlaylistPage({ route, user, onSessionExpired }: {
           </Link>
           <div className="playlist-item-caption">
             <Link className="playlist-item-title" href={watchUrl(item.id, playback)}>{item.title}</Link>
-            <Link className="playlist-item-author" href={channelUrl(item.channel_username)}>{item.channel_name}</Link>
+            <span>
+              <Link className="playlist-item-author" href={channelUrl(item.channel_username)}>{item.channel_name}</Link>
+            </span>
             <span className="visually-hidden">Длительность {durationLabel(item.duration_ms)}</span>
           </div>
           {own && <div className="playlist-item-actions">

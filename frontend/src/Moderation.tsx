@@ -238,27 +238,29 @@ function ReportQueue({ status, onFilter, onSessionExpired, onAccessDenied, hidde
     {cursor && <button className="button button-subtle load-more" type="button" disabled={loading || busy}
       onClick={() => void loadPage(cursor)}>Показать ещё</button>}
     {pending && <PlaylistDialog title={dialogTitle} busy={busy} onClose={() => setPending(undefined)}>
-      {videoAction && !directDecision && <p>Состояние видео неизвестно. Сервер проверит, доступно ли выбранное действие.</p>}
-      {!directDecision && <label className="field">{videoAction ? "Действие с видео" : "Результат рассмотрения"}
-        <select data-dialog-focus value={outcome ?? ""} disabled={busy} onChange={(event) => {
-          const value = event.currentTarget.value;
-          setOutcome(choices.find((decision) => decision === value));
-        }}>
-          <option value="" disabled>{videoAction ? "Выберите действие" : "Выберите результат"}</option>
-          {choices.map((decision) => <option key={decision} value={decision}>{actions[decision]}</option>)}
-        </select>
-      </label>}
-      {videoAction && selected && <>
-        <p>{selected === "HIDE" ? "Видео станет недоступно для просмотра." :
-          "Видео снова смогут смотреть зрители, у которых есть доступ."}</p>
-        {pending.report.status === "OPEN" && <p>Жалоба будет отмечена как решённая.</p>}
-      </>}
-      {problem && <p className="feedback error" role="alert">{problem}</p>}
-      <div className="studio-dialog-actions">
-        <button type="button" className="button button-plain" data-dialog-focus={directDecision ? "" : undefined} disabled={busy}
-          onClick={() => setPending(undefined)}>Отмена</button>
-        <button type="button" className="button button-primary" disabled={busy || !selected}
-          onClick={() => { if (selected) void apply(pending.report, selected); }}>{busy ? "Сохраняем…" : "Подтвердить"}</button>
+      <div className="moderation-dialog-body">
+        {videoAction && !directDecision && <p>Состояние видео неизвестно. Сервер проверит, доступно ли выбранное действие.</p>}
+        {!directDecision && <label className="field">{videoAction ? "Действие с видео" : "Результат рассмотрения"}
+          <select data-dialog-focus value={outcome ?? ""} disabled={busy} onChange={(event) => {
+            const value = event.currentTarget.value;
+            setOutcome(choices.find((decision) => decision === value));
+          }}>
+            <option value="" disabled>{videoAction ? "Выберите действие" : "Выберите результат"}</option>
+            {choices.map((decision) => <option key={decision} value={decision}>{actions[decision]}</option>)}
+          </select>
+        </label>}
+        {videoAction && selected && <>
+          <p>{selected === "HIDE" ? "Видео станет недоступно для просмотра." :
+            "Видео снова смогут смотреть зрители, у которых есть доступ."}</p>
+          {pending.report.status === "OPEN" && <p>Жалоба будет отмечена как решённая.</p>}
+        </>}
+        {problem && <p className="feedback error" role="alert">{problem}</p>}
+        <div className="studio-dialog-actions">
+          <button type="button" className="button button-plain" data-dialog-focus={directDecision ? "" : undefined} disabled={busy}
+            onClick={() => setPending(undefined)}>Отмена</button>
+          <button type="button" className="button button-primary" disabled={busy || !selected}
+            onClick={() => { if (selected) void apply(pending.report, selected); }}>{busy ? "Сохраняем…" : "Подтвердить"}</button>
+        </div>
       </div>
     </PlaylistDialog>}
   </section>;

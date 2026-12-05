@@ -3,7 +3,7 @@ import type { PointerEvent, ReactNode, MouseEvent } from "react";
 import type { Channel, VideoCard } from "./api";
 import { CatalogCard } from "./VideoPages";
 
-type Drag = { pointer: number; button: number; x: number; y: number; scroll: number; active: boolean };
+type Drag = { pointer: number; button: number; x: number; y: number; active: boolean };
 const dragThreshold = 6;
 
 export function VideoCarousel({ heading, action, videos, channel }: {
@@ -30,8 +30,59 @@ export function VideoCarousel({ heading, action, videos, channel }: {
       event.preventDefault();
       element.scrollBy({ left: distance, behavior: "instant" });
     }
+    function finish() {
+      drag.current = undefined;
+      element?.removeAttribute("data-mouse-down");
+      element?.removeAttribute("data-dragging");
+    }
+
+    function move(event: globalThis.PointerEvent) {
+      const state = drag.current;
+      if (!element || state?.pointer !== event.pointerId) return;
+      if (!(event.buttons & (state.button === 1 ? 4 : 1))) {
+        finish();
+        return;
+      }
+      const distance = event.clientX - state.x;
+      if (!state.active) {
+        const vertical = Math.abs(event.clientY - state.y);
+        if (vertical >= dragThreshold && vertical > Math.abs(distance)) {
+          suppressClick.current = true;
+          finish();
+          return;
+        }
+        if (Math.abs(distance) < dragThreshold) return;
+        state.active = true;
+        suppressClick.current = true;
+        element.dataset.dragging = "";
+        // Keep capture on the track, even if a card or its image is replaced.
+        element.setPointerCapture(event.pointerId);
+      }
+      event.preventDefault();
+      // Use the last pointer position so reversal works immediately at either scroll boundary.
+      element.scrollBy({ left: -distance, behavior: "instant" });
+      state.x = event.clientX;
+    }
+
+    function end(event: globalThis.PointerEvent) {
+      if (drag.current?.pointer === event.pointerId) finish();
+    }
+
     element.addEventListener("wheel", scrollWheel, { passive: false });
-    return () => element.removeEventListener("wheel", scrollWheel);
+    element.addEventListener("lostpointercapture", end);
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    window.addEventListener("blur", finish);
+    return () => {
+      element.removeEventListener("wheel", scrollWheel);
+      element.removeEventListener("lostpointercapture", end);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("blur", finish);
+      finish();
+    };
   }, []);
 
   function start(event: PointerEvent<HTMLUListElement>) {
@@ -43,38 +94,8 @@ export function VideoCarousel({ heading, action, videos, channel }: {
     // Let the browser handle its own scrollbar.
     if (event.clientY >= bounds.top + element.clientTop + element.clientHeight) return;
     if (event.button === 1) event.preventDefault();
-    // Capture on the pressed element so a regular click still activates its link.
-    (event.target as Element).setPointerCapture(event.pointerId);
-    drag.current = { pointer: event.pointerId, button: event.button, x: event.clientX, y: event.clientY,
-      scroll: element.scrollLeft, active: false };
-  }
-
-  function finish(event: PointerEvent<HTMLUListElement>) {
-    if (drag.current?.pointer !== event.pointerId) return;
-    drag.current = undefined;
-    event.currentTarget.removeAttribute("data-dragging");
-  }
-
-  function move(event: PointerEvent<HTMLUListElement>) {
-    const state = drag.current;
-    if (!state || state.pointer !== event.pointerId) return;
-    if (!(event.buttons & (state.button === 1 ? 4 : 1))) {
-      finish(event);
-      return;
-    }
-    const distance = event.clientX - state.x;
-    if (!state.active) {
-      if (Math.abs(event.clientY - state.y) >= dragThreshold && Math.abs(event.clientY - state.y) > Math.abs(distance)) {
-        suppressClick.current = true;
-        finish(event);
-        return;
-      }
-      if (Math.abs(distance) < dragThreshold) return;
-      state.active = true;
-      suppressClick.current = true;
-      event.currentTarget.dataset.dragging = "";
-    }
-    event.currentTarget.scrollTo({ left: state.scroll - distance, behavior: "instant" });
+    element.dataset.mouseDown = "";
+    drag.current = { pointer: event.pointerId, button: event.button, x: event.clientX, y: event.clientY, active: false };
   }
 
   function stopDragClick(event: MouseEvent<HTMLUListElement>) {
@@ -89,7 +110,10 @@ export function VideoCarousel({ heading, action, videos, channel }: {
       {action}
     </header>
     <ul ref={track} className="video-carousel-track" aria-labelledby={headingId}
-      onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
+      onPointerDown={start}
+      onMouseDown={(event) => {
+        if (event.button === 1 && drag.current) event.preventDefault();
+      }}
       onDragStart={(event) => event.preventDefault()}
       onClickCapture={stopDragClick} onAuxClickCapture={stopDragClick}
       tabIndex={0} onKeyDown={(event) => {

@@ -127,17 +127,18 @@ try {
   await save.getByText("Видео добавлено в новый плейлист.", { exact: true }).waitFor();
   assert.equal(await member(save, title).isChecked(), true);
   await screenshot(owner, "playlist-save.png");
-  await action(owner, "DELETE", `${api}/items/${first.id}`, 204, () => member(save, title).click());
-  await member(save, title).and(owner.locator(":not(:checked):enabled")).waitFor();
-  await action(owner, "PUT", `${api}/items/${first.id}`, 204, () => member(save, title).click());
-  await member(save, title).and(owner.locator(":checked:enabled")).waitFor();
-  await button(save, "Закрыть").click();
+  await member(save, title).uncheck();
+  await action(owner, "DELETE", `${api}/items/${first.id}`, 204, () => button(save, "Готово").click());
+  await save.waitFor({ state: "hidden" });
+  await button(owner, "Сохранить").click();
+  await member(save, title).check();
+  await action(owner, "PUT", `${api}/items/${first.id}`, 204, () => button(save, "Готово").click());
+  await save.waitFor({ state: "hidden" });
 
   await open(owner, watch(second));
   await button(owner, "Сохранить").click();
-  await action(owner, "PUT", `${api}/items/${second.id}`, 204, () => member(save, title).click());
-  await member(save, title).and(owner.locator(":checked:enabled")).waitFor();
-  await owner.keyboard.press("Escape");
+  await member(save, title).check();
+  await action(owner, "PUT", `${api}/items/${second.id}`, 204, () => button(save, "Готово").click());
   await save.waitFor({ state: "hidden" });
   assert.equal(await button(owner, "Сохранить").evaluate((element) => element === document.activeElement), true);
 
@@ -378,11 +379,15 @@ try {
   assert.equal((await owner.request.delete(`${origin}/api/v1/playlists/${ownPrivate.id}`, {
     headers: await mutationHeaders(),
   })).status(), 204);
-  await action(owner, "PUT", `/playlists/${ownPrivate.id}/items/${first.id}`, 404, () => privateMember.click());
+  await privateMember.check();
+  await action(owner, "PUT", `/playlists/${ownPrivate.id}/items/${first.id}`, 404, () => button(save, "Готово").click());
   await save.getByRole("alert").waitFor();
-  assert.equal(await privateMember.isChecked(), false);
+  assert.equal(await privateMember.isChecked(), true);
+  await privateMember.uncheck();
+  await button(save, "Готово").click();
+  await save.waitFor({ state: "hidden" });
   assert.deepEqual(errors, []);
-  console.log("PASS stale membership mutation stays unchecked and shows the real API error");
+  console.log("PASS stale membership keeps the dialog open until the user clears the failed choice");
 } finally {
   await guest.close();
   await owner.close();

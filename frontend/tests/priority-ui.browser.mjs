@@ -85,22 +85,36 @@ const button = (name) => page.getByRole("button", { name, exact: true });
 const scroll = (track) => track.evaluate((element) => ({ left: element.scrollLeft, end: element.scrollWidth - element.clientWidth }));
 const sidebarFits = () => page.locator(".sidebar").evaluate((element) => element.scrollWidth === element.clientWidth);
 
-async function assertDrag(track, mouseButton) {
+async function assertDrag(track, target, mouseButton) {
   await track.evaluate((element) => element.scrollTo({ left: 0, behavior: "instant" }));
-  const image = track.locator(".catalog-link img").first();
-  await image.waitFor();
-  const box = await image.boundingBox();
-  const x = box.x + 25;
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  const x = box.x + Math.min(box.width / 2, 55);
   const y = box.y + box.height / 2;
   const url = page.url();
   await page.mouse.move(x, y);
   await page.mouse.down({ button: mouseButton });
-  // An immediate pointer movement outside the track still belongs to this drag.
-  await page.mouse.move(x - 100, y);
-  await page.mouse.up({ button: mouseButton });
-  assert.ok((await scroll(track)).left > 5, `${mouseButton} drag must scroll from the image across the edge`);
+  try {
+    await page.mouse.move(x + 75, y, { steps: 10 });
+    await page.mouse.move(x + 25, y, { steps: 8 });
+    assert.ok((await scroll(track)).left > 20,
+      `${mouseButton} drag must scroll as soon as the mouse reverses at the left edge`);
+    await page.mouse.move(x - 100, y, { steps: 8 });
+    assert.ok((await scroll(track)).left > 65,
+      `${mouseButton} drag must keep scrolling after leaving the starting card`);
+  } finally {
+    await page.mouse.up({ button: mouseButton });
+  }
   assert.equal(page.url(), url);
   assert.equal(page.context().pages().length, 1);
+}
+
+async function assertMouseGestures(track) {
+  for (const selector of [".catalog-link img", ".catalog-text h2 a", "li .catalog-text time"]) {
+    for (const mouseButton of ["left", "middle"]) {
+      await assertDrag(track, track.locator(selector).first(), mouseButton);
+    }
+  }
 }
 
 async function assertWheel(track) {
@@ -148,7 +162,7 @@ try {
   await toggle.click();
 
   const homeTrack = page.getByRole("list", { name: "Новое в подписках", exact: true });
-  for (const mouseButton of ["left", "middle"]) await assertDrag(homeTrack, mouseButton);
+  await assertMouseGestures(homeTrack);
   await homeTrack.evaluate((element) => element.scrollTo({ left: 0, behavior: "instant" }));
   await homeTrack.press("ArrowRight");
   await page.waitForFunction(() => document.activeElement?.scrollLeft > 5);
@@ -160,8 +174,19 @@ try {
   await subscriptionLink.click();
   assert.equal(await subscriptionLink.getAttribute("aria-current"), "page");
   const channelTrack = page.getByRole("list", { name: channels[0].display_name, exact: true });
-  for (const mouseButton of ["left", "middle"]) await assertDrag(channelTrack, mouseButton);
+  await assertMouseGestures(channelTrack);
+  await page.setViewportSize({ width: 3440, height: 1100 });
+  assert.ok((await scroll(channelTrack)).end > 50, "a long channel carousel still scrolls on an ultrawide display");
+  await assertDrag(channelTrack, channelTrack.locator(".catalog-link img").first(), "left");
+  await page.setViewportSize({ width: 1200, height: 560 });
   await assertWheel(channelTrack);
+  await channelTrack.evaluate((element) => element.scrollTo({ left: 0, behavior: "instant" }));
+  await channelTrack.press("ArrowRight");
+  await page.waitForFunction(() => document.activeElement?.scrollLeft > 5);
+  await channelTrack.evaluate((element) => element.scrollTo({ left: 0, behavior: "instant" }));
+  await channelTrack.locator(".catalog-link img").first().click();
+  await page.waitForURL(`**/watch/${videos[0].id}`);
+  await subscriptionLink.click();
   const singleTrack = page.getByRole("list", { name: channels[1].display_name, exact: true });
   assert.equal((await scroll(singleTrack)).end, 0);
   await assertPageWheel(singleTrack);
@@ -213,6 +238,17 @@ try {
   await page.goForward();
   await assertSelection(1);
   await page.goBack();
+  await secondRow.click({ position: { x: 3, y: 3 } });
+  await assertSelection(1);
+  await page.goBack();
+  await author.waitFor();
+  const rowBounds = await secondRow.boundingBox();
+  const channelBounds = await author.boundingBox();
+  const gap = channelBounds.x + channelBounds.width + 14;
+  assert.ok(gap < rowBounds.x + rowBounds.width);
+  await page.mouse.click(gap, channelBounds.y + channelBounds.height / 2);
+  await assertSelection(1);
+  await page.goBack();
   await author.click();
   await page.waitForURL(`**/channel/${secondVideo.channel_username}`);
   await page.goBack();
@@ -220,7 +256,7 @@ try {
   await assertSelection(1);
   await page.locator("video").dispatchEvent("ended");
   await assertSelection(2);
-  console.log("PASS selected playlist item, author link, reload, history and routing on ended");
+  console.log("PASS full playlist row, channel text, reload, history and routing on ended");
 } finally {
   await browser.close();
 }
