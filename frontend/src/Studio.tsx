@@ -503,7 +503,10 @@ export function Studio({ username, uploadOpen, onUpload, onCloseUpload, onSessio
         ? <GrantsDialog video={selectedVideo} onClose={() => setSelected(undefined)} onSessionExpired={onSessionExpired} />
         : selected.action.kind === "save"
           ? <SaveDialog username={username} id={selectedVideo.id}
-            onClose={() => setSelected(undefined)} onSessionExpired={onSessionExpired} />
+            onClose={() => setSelected(undefined)} onSessionExpired={onSessionExpired} onConfirmed={() => {
+              setNotice("Выбор плейлистов сохранён.");
+              setSelected(undefined);
+            }} />
         : <VideoActionDialog action={selected.action} video={selectedVideo} onClose={() => setSelected(undefined)}
           onSessionExpired={onSessionExpired}
           onPatched={(video, message) => {

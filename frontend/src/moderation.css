@@ -43,6 +43,8 @@
 .moderation-status { margin-inline-end: .25rem; font-size: .875rem; font-weight: 650; }
 .moderation-description { white-space: pre-wrap; }
 .moderation-actions { margin-block-start: .25rem; }
+.moderation-dialog-body { display: grid; gap: .75rem; }
+.moderation-dialog-body > .feedback { margin-block-start: 0; }
 .staff-role-card { margin-block-start: 1rem; }
 .staff-role-card h2 { overflow-wrap: anywhere; }
 .staff-role-card .staff-controls { margin-block-start: .35rem; }

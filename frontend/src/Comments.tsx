@@ -176,8 +176,9 @@ type ThreadActions = {
 
 type ReplyFocus = (id: string, focused: boolean) => void;
 
-function CommentRow({ item, user, replyVisible, onReplyFocus, onReply, onEdit, onEditError, onDelete }: {
+function CommentRow({ item, addressee, user, replyVisible, onReplyFocus, onReply, onEdit, onEditError, onDelete }: {
   item: Comment;
+  addressee?: Comment;
   user: User | null;
   replyVisible: boolean;
   onReplyFocus: ReplyFocus;
@@ -236,7 +237,11 @@ function CommentRow({ item, user, replyVisible, onReplyFocus, onReply, onEdit, o
           <CommentForm reply={Boolean(item.parent_id)} initialContent={item.content ?? ""}
             onSubmit={save} onCancel={finishEditing} />
           {problem && <p className="feedback error" role="alert">{problem}</p>}
-        </> : <p className="comment-text">{item.content}</p>}
+        </> : <p className="comment-text">{item.reply_to_id && <>
+          {addressee && !addressee.deleted && addressee.author
+            ? <Link className="comment-addressee" href={channelUrl(addressee.author)}>@{addressee.author}</Link>
+            : <span className="muted">Адресат недоступен</span>}{" "}
+        </>}{item.content}</p>}
         {!editing && (user
           ? <button {...replyAction} type="button" onClick={onReply}>Ответить</button>
           : <Link {...replyAction} href={authUrl("login", watchUrl(item.video_id))}>Ответить</Link>)}
@@ -278,6 +283,8 @@ function Thread({ root, thread, target, activeReply, onReplyFocus, onTarget, onC
   const hasReplies = root.reply_count > 0;
   const showReplies = expanded && hasReplies;
   const replies = useCommentPages(videoId, onAccessChange, root.id, showReplies);
+  const byId = new Map(replies.items.map((item) => [item.id, item]));
+  byId.set(root.id, root);
 
   function report(error: unknown) {
     if (hasStatus(error, 401)) {
@@ -342,7 +349,7 @@ function Thread({ root, thread, target, activeReply, onReplyFocus, onTarget, onC
 
   function renderReplyForm(item: Comment) {
     return user && target?.id === item.id && <div className="reply-form">
-      <p className="muted">Ответ для @{target.author}</p>
+      {item.author && !item.deleted && <p className="muted">Ответ для @{item.author}</p>}
       <CommentForm key={target.id} reply onSubmit={reply} onCancel={() => onTarget(undefined, target)} />
     </div>;
   }
@@ -365,7 +372,8 @@ function Thread({ root, thread, target, activeReply, onReplyFocus, onTarget, onC
         {/* A newest-first API must be exhausted before the oldest reply is known. */}
         {!replies.loading && !replies.problem && !replies.next_cursor && <ul>
           {[...replies.items].sort(oldestFirst).map((item) => <li key={item.id}>
-          <CommentRow item={item} user={user} replyVisible={activeReply === item.id} onReplyFocus={onReplyFocus}
+          <CommentRow item={item} addressee={byId.get(item.reply_to_id ?? "")} user={user}
+            replyVisible={activeReply === item.id} onReplyFocus={onReplyFocus}
             onReply={() => onTarget(item)}
             onEdit={(text, signal) => edit(item, text, signal)} onEditError={report} onDelete={() => void remove(item)} />
           {renderReplyForm(item)}

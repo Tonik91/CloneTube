@@ -318,6 +318,7 @@ summary.icon-button::-webkit-details-marker, .studio-reactions > summary::-webki
   border-radius: 12px;
   background: var(--surface);
 }
+.video-carousel { max-inline-size: 88rem; }
 .video-carousel-header { display: flex; align-items: center; gap: .35rem; }
 .video-carousel-header { flex-wrap: wrap; justify-content: space-between; margin-block-end: .45rem; }
 .video-carousel-header h2 { font-size: 1.18rem; min-width: 0; }
@@ -330,7 +331,9 @@ summary.icon-button::-webkit-details-marker, .studio-reactions > summary::-webki
   padding: .2rem .25rem .55rem;
   scroll-behavior: smooth;
 }
-.video-carousel-track[data-dragging], .video-carousel-track[data-dragging] * { cursor: grabbing; user-select: none; }
+.video-carousel-track[data-mouse-down], .video-carousel-track[data-mouse-down] * { user-select: none; }
+.video-carousel-track[data-dragging], .video-carousel-track[data-dragging] * { cursor: grabbing; }
+.video-carousel-track :is(a, img) { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) { .video-carousel-track { scroll-behavior: auto; } }
 
 .search-results { display: grid; gap: 1rem; max-width: 1250px; }
@@ -428,6 +431,7 @@ summary.icon-button::-webkit-details-marker, .studio-reactions > summary::-webki
 .comment-byline a { font-weight: 700; }
 .comment-byline a:hover { text-decoration: underline; }
 .comment-text { margin-block-start: .2rem; white-space: pre-wrap; font-size: .92rem; }
+.comment-addressee { font-weight: 650; text-decoration: underline; text-underline-offset: .15em; }
 .comment-menu { position: relative; flex: none; }
 .comment-menu > summary svg { transform: rotate(90deg); }
 .comment-menu-panel {
