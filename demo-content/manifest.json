@@ -1,0 +1,3639 @@
+{
+  "version": 1,
+  "catalog": "clonetube-demo",
+  "revision": "13.2",
+  "channels": [
+    {
+      "key": "severny-marshrut",
+      "slot": "MODERATOR",
+      "name": "Северный маршрут",
+      "description": "Полевые заметки о северных пейзажах. Начинаем с трёх исландских водопадов: широких панорам, камня и записанного на месте шума воды.",
+      "avatar": "channels/severny-marshrut/avatar.jpg",
+      "banner": "channels/severny-marshrut/banner.jpg"
+    },
+    {
+      "key": "beyond-roads",
+      "slot": "AUTHOR01",
+      "name": "Beyond Roads",
+      "description": "A small travel journal drawn from the air. We look for the terrain around the landmarks: ridgelines, approaches and the valleys that hold them.",
+      "avatar": "channels/beyond-roads/avatar.jpg",
+      "banner": "channels/beyond-roads/banner.jpg"
+    },
+    {
+      "key": "silicon-lab",
+      "slot": "AUTHOR02",
+      "name": "Silicon Lab",
+      "description": "Bench footage from the world of small machines. Expect solder joints, research robots and mechanisms simple enough to see working.",
+      "avatar": "channels/silicon-lab/avatar.jpg",
+      "banner": "channels/silicon-lab/banner.jpg"
+    },
+    {
+      "key": "orbital",
+      "slot": "ADMIN",
+      "name": "Orbital",
+      "description": "Views from launch sites and Earth orbit. We keep the original mission attribution and make space for the details that get lost in longer footage.",
+      "avatar": "channels/orbital/avatar.jpg",
+      "banner": "channels/orbital/banner.jpg"
+    },
+    {
+      "key": "critical-roll",
+      "slot": "AUTHOR03",
+      "name": "Critical Roll",
+      "description": "Tabletop details between sessions: the dice we bring to the table, the way they bounce and the rolls that start a story.",
+      "avatar": "channels/critical-roll/avatar.jpg",
+      "banner": "channels/critical-roll/banner.jpg"
+    },
+    {
+      "key": "slow-living",
+      "slot": "AUTHOR04",
+      "name": "Slow Living",
+      "description": "Unhurried domestic rituals in short films. Coffee preparation, the sound of the room and the small things worth watching closely.",
+      "avatar": "channels/slow-living/avatar.jpg",
+      "banner": "channels/slow-living/banner.jpg"
+    },
+    {
+      "key": "vkus-momenta",
+      "slot": "AUTHOR05",
+      "name": "Вкус момента",
+      "description": "Короткие наблюдения за работой кухни: сильный огонь, быстрые движения и блюда, которые интересно видеть в процессе.",
+      "avatar": "channels/vkus-momenta/avatar.jpg",
+      "banner": "channels/vkus-momenta/banner.jpg"
+    },
+    {
+      "key": "kadr",
+      "slot": "USER",
+      "name": "Кадр",
+      "description": "Мастерские и люди за кадром. Собираю короткие фрагменты о том, как движется рука художника, рождается форма и выбирается точка съёмки.",
+      "avatar": "channels/kadr/avatar.jpg",
+      "banner": "channels/kadr/banner.jpg"
+    },
+    {
+      "key": "neon-frequency",
+      "slot": "AUTHOR06",
+      "name": "Neon Frequency",
+      "description": "Modular patches, moving lines and visual music. Short pieces for curious listeners who like to see what the sound is doing.",
+      "avatar": "channels/neon-frequency/avatar.jpg",
+      "banner": "channels/neon-frequency/banner.jpg"
+    },
+    {
+      "key": "prostaya-nauka",
+      "slot": "AUTHOR07",
+      "name": "Простая наука",
+      "description": "Небольшие опыты, где явление видно в самом кадре. Начинаем с магнитного поля, движения маятников и узоров от вибрации.",
+      "avatar": "channels/prostaya-nauka/avatar.jpg",
+      "banner": "channels/prostaya-nauka/banner.jpg"
+    },
+    {
+      "key": "respawn",
+      "slot": "AUTHOR08",
+      "name": "Respawn",
+      "description": "Experiments and field notes from block worlds. Short looks at game mechanics, with room for trial, error and the occasional bad spawn.",
+      "avatar": "channels/respawn/avatar.jpg",
+      "banner": "channels/respawn/banner.jpg"
+    },
+    {
+      "key": "code-coffee",
+      "slot": "AUTHOR09",
+      "name": "Code & Coffee",
+      "description": "Practical notes for everyday web development. The editor, the browser and the repository all get their turn before the coffee goes cold.",
+      "avatar": "channels/code-coffee/avatar.jpg",
+      "banner": "channels/code-coffee/banner.jpg"
+    }
+  ],
+  "videos": [
+    {
+      "key": "nodecore-wood",
+      "channel": "respawn",
+      "title": "NodeCore field notes: working with wood",
+      "description": "A screen capture excerpt about obtaining and working with wood in NodeCore.",
+      "visibility": "PRIVATE",
+      "original": "videos/nodecore-wood/source.mp4",
+      "thumbnail": "videos/nodecore-wood/thumbnail.jpg",
+      "attribution": {
+        "author": "Warr1024",
+        "url": "https://commons.wikimedia.org/wiki/File:NodeCore-_Wood_Tech.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original source audio; edge fades",
+        "startSeconds": 42.0
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "sizeBytes": 4136137,
+        "durationSeconds": 14.0
+      }
+    },
+    {
+      "key": "chladni",
+      "channel": "prostaya-nauka",
+      "title": "Пластина Хладни: как вибрация рисует узор",
+      "description": "Зёрна на колеблющейся пластине собираются в линии. Посмотрите, где поверхность двигает их меньше всего.",
+      "visibility": "PUBLIC",
+      "original": "videos/chladni/source.mp4",
+      "thumbnail": "videos/chladni/thumbnail.jpg",
+      "attribution": {
+        "author": "Estes Objethos Atelier / Rodrigo Tetsuo Argenton",
+        "url": "https://commons.wikimedia.org/wiki/File:Prato_de_Chladni_04.webm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original source audio; edge fades",
+        "startSeconds": 6.0
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "sizeBytes": 4742532,
+        "durationSeconds": 14.0
+      }
+    },
+    {
+      "key": "calvin-dice",
+      "channel": "critical-roll",
+      "title": "Calvin’s dice at the table",
+      "description": "An archival clip of Calvin’s dice for the tabletop collection, with the original sound preserved.",
+      "visibility": "PUBLIC",
+      "original": "videos/calvin-dice/source.mp4",
+      "thumbnail": "videos/calvin-dice/thumbnail.jpg",
+      "attribution": {
+        "author": "Rhetos",
+        "url": "https://commons.wikimedia.org/wiki/File:Calvins_W%C3%BCrfel.webm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 34.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 13.0,
+        "sizeBytes": 1329580
+      }
+    },
+    {
+      "key": "automatonism-01",
+      "channel": "neon-frequency",
+      "title": "A first patch in Automatonism",
+      "description": "A short look at the first workshop exercise, where the patch and the sound are both part of the performance.",
+      "visibility": "PUBLIC",
+      "original": "videos/automatonism-01/source.mp4",
+      "thumbnail": "videos/automatonism-01/thumbnail.jpg",
+      "attribution": {
+        "author": "Koffermejia",
+        "url": "https://commons.wikimedia.org/wiki/File:Ejercicios_taller_automatonism_01.webm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 7.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 14.0,
+        "sizeBytes": 7143182
+      }
+    },
+    {
+      "key": "js-functions",
+      "channel": "code-coffee",
+      "title": "JavaScript functions: the forms you see in real code",
+      "description": "An excerpt from Kevin Powell's walkthrough of JavaScript function syntax and the shapes it takes in a codebase.",
+      "visibility": "PUBLIC",
+      "original": "videos/js-functions/source.mp4",
+      "thumbnail": "videos/js-functions/thumbnail.jpg",
+      "attribution": {
+        "author": "Kevin Powell",
+        "url": "https://commons.wikimedia.org/wiki/File:The_different_types_of_JavaScript_functions_explained.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "startSeconds": 75.0,
+        "audio": "Original source audio; edge fades",
+        "video": "Excerpt, scaling and transcoding"
+      },
+      "media": {
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "sizeBytes": 937734,
+        "height": 720,
+        "width": 1280,
+        "durationSeconds": 14.0
+      }
+    },
+    {
+      "key": "wok-restaurant",
+      "channel": "vkus-momenta",
+      "title": "За кулисами кухни: повар у вока",
+      "description": "Ещё один ракурс ресторанной кухни в Беносте. Слышны приборы и сама рабочая станция.",
+      "visibility": "PUBLIC",
+      "original": "videos/wok-restaurant/source.mp4",
+      "thumbnail": "videos/wok-restaurant/thumbnail.jpg",
+      "attribution": {
+        "author": "Benoît Prieur",
+        "url": "https://commons.wikimedia.org/wiki/File:Cuisine_au_wok_au_Sun_Sep_(Beynost).webm",
+        "license": "CC0 1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original source audio; edge fades",
+        "startSeconds": 6.0
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "sizeBytes": 7081448,
+        "durationSeconds": 13.0
+      }
+    },
+    {
+      "key": "robotic-arm",
+      "channel": "silicon-lab",
+      "title": "A cardboard robot arm powered by syringes",
+      "description": "Two familiar materials make a simple hydraulic mechanism. Watch the motion travel from one syringe to the arm.",
+      "visibility": "PUBLIC",
+      "original": "videos/robotic-arm/source.mp4",
+      "thumbnail": "videos/robotic-arm/thumbnail.jpg",
+      "attribution": {
+        "author": "Giacomo Alessandroni",
+        "url": "https://commons.wikimedia.org/wiki/File:Robotic_Arm_with_Cardboard_and_Syringes.webm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original source audio; edge fades",
+        "startSeconds": 7.0
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "sizeBytes": 1325453,
+        "durationSeconds": 13.0
+      }
+    },
+    {
+      "key": "owl-princess",
+      "channel": "kadr",
+      "title": "Owl Princess: рисунок слой за слоем",
+      "description": "Фрагмент таймлапса Дэвида Ревуа о цифровой иллюстрации. Интересно наблюдать, как из общих пятен проступают детали.",
+      "visibility": "PUBLIC",
+      "original": "videos/owl-princess/source.mp4",
+      "thumbnail": "videos/owl-princess/thumbnail.jpg",
+      "attribution": {
+        "author": "David Revoy",
+        "url": "https://commons.wikimedia.org/wiki/File:Owl_Princess_timelapse_David_Revoy.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original source audio; edge fades",
+        "startSeconds": 394.0
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "sizeBytes": 657812,
+        "durationSeconds": 14.0
+      }
+    },
+    {
+      "key": "marmels",
+      "channel": "beyond-roads",
+      "title": "Marmels: a ruin tucked into the cliff",
+      "description": "An aerial view of Burgruine Marmels, with an ambient track added to the excerpt.",
+      "visibility": "PUBLIC",
+      "original": "videos/marmels/source.mp4",
+      "thumbnail": "videos/marmels/thumbnail.jpg",
+      "attribution": {
+        "author": "Capricorn4049",
+        "url": "https://commons.wikimedia.org/wiki/File:Burgruine_Marmels%2C_aerial_video.webm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 22.0,
+        "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0); replaces silent source track"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 13.0,
+        "sizeBytes": 7097487
+      }
+    },
+    {
+      "key": "hearth",
+      "channel": "slow-living",
+      "title": "A few moments by the hearth",
+      "description": "A short excerpt of a fire burning in Bosnia and Herzegovina. Leave the volume up for the crackle.",
+      "visibility": "PUBLIC",
+      "original": "videos/hearth/source.mp4",
+      "thumbnail": "videos/hearth/thumbnail.jpg",
+      "attribution": {
+        "author": "Minja Klarić",
+        "url": "https://commons.wikimedia.org/wiki/File:Fire_burning_in_a_fireplace_in_bosnia_and_herzegovina_(2026)-bs.webm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 6.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 13.0,
+        "sizeBytes": 3618118
+      }
+    },
+    {
+      "key": "solar-array",
+      "channel": "orbital",
+      "title": "Earth beyond the ISS solar array",
+      "description": "A NASA time-lapse framed by the space station's solar hardware. A quiet original score accompanies the orbit view.",
+      "visibility": "PUBLIC",
+      "original": "videos/solar-array/source.mp4",
+      "thumbnail": "videos/solar-array/thumbnail.jpg",
+      "attribution": {
+        "author": "NASA",
+        "url": "https://commons.wikimedia.org/wiki/File:Earth-solar-array-timelapse.webm",
+        "license": "Public domain (NASA, United States)",
+        "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 0.0,
+        "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0); replaces silent source track"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 11.007667,
+        "sizeBytes": 2654716
+      }
+    },
+    {
+      "key": "dettifoss",
+      "channel": "severny-marshrut",
+      "title": "Деттифосс: гул ледниковой реки",
+      "description": "Мощный поток реки Йёкюльсау-а-Фьёдлю сбрасывается в каньон. Выпуск с натурным звуком.",
+      "visibility": "PUBLIC",
+      "original": "videos/dettifoss/source.mp4",
+      "thumbnail": "videos/dettifoss/thumbnail.jpg",
+      "attribution": {
+        "author": "Jason Eppink",
+        "url": "https://commons.wikimedia.org/wiki/File:Dettifoss_waterfall_in_Vatnajokull_National_Park,_Iceland.webm",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "edit": {
+        "startSeconds": 3,
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original location sound, high-pass filter and fades"
+      },
+      "media": {
+        "durationSeconds": 15.015,
+        "audioCodec": "aac",
+        "width": 1280,
+        "height": 720,
+        "videoCodec": "h264",
+        "sizeBytes": 8036029
+      }
+    },
+    {
+      "key": "nodecore-fire",
+      "channel": "respawn",
+      "title": "NodeCore field notes: starting a fire",
+      "description": "A short excerpt from the NodeCore fire tutorial. The screen recording keeps the sequence of actions in view.",
+      "visibility": "PUBLIC",
+      "original": "videos/nodecore-fire/source.mp4",
+      "thumbnail": "videos/nodecore-fire/thumbnail.jpg",
+      "attribution": {
+        "author": "Warr1024",
+        "url": "https://commons.wikimedia.org/wiki/File:NodeCore-_Fire_Basics.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original source audio; edge fades",
+        "startSeconds": 35.0
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "sizeBytes": 2224758,
+        "durationSeconds": 14.0
+      }
+    },
+    {
+      "key": "double-pendulums",
+      "channel": "prostaya-nauka",
+      "title": "Три двойных маятника: как расходятся траектории",
+      "description": "Три установки начинают движение рядом. Небольшие различия постепенно становятся заметны даже без измерений.",
+      "visibility": "PUBLIC",
+      "original": "videos/double-pendulums/source.mp4",
+      "thumbnail": "videos/double-pendulums/thumbnail.jpg",
+      "attribution": {
+        "author": "Zvika",
+        "url": "https://commons.wikimedia.org/wiki/File:3-double-pendulums.webm",
+        "license": "CC0 1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0)",
+        "startSeconds": 9.0
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "sizeBytes": 1127436,
+        "durationSeconds": 14.0
+      }
+    },
+    {
+      "key": "dice-slow",
+      "channel": "critical-roll",
+      "title": "The last bounce: dice in slow motion",
+      "description": "A slow-motion look at tumbling dice, from their first collision to the final spin.",
+      "visibility": "PUBLIC",
+      "original": "videos/dice-slow/source.mp4",
+      "thumbnail": "videos/dice-slow/thumbnail.jpg",
+      "attribution": {
+        "author": "Nesnad",
+        "url": "https://commons.wikimedia.org/wiki/File:Dice-rolling-slowmotion-2018-9.webm",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 0.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 10.034522,
+        "sizeBytes": 5294751
+      }
+    },
+    {
+      "key": "automatonism-05",
+      "channel": "neon-frequency",
+      "title": "Automatonism workshop: modular synthesis in motion",
+      "description": "An excerpt from the fifth Automatonism workshop exercise. Follow the evolving sound while the patch runs.",
+      "visibility": "PUBLIC",
+      "original": "videos/automatonism-05/source.mp4",
+      "thumbnail": "videos/automatonism-05/thumbnail.jpg",
+      "attribution": {
+        "author": "Koffermejia",
+        "url": "https://commons.wikimedia.org/wiki/File:Ejercicios_taller_automatonism_05.webm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 3.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 14.0,
+        "sizeBytes": 5872239
+      }
+    },
+    {
+      "key": "git-ignore",
+      "channel": "code-coffee",
+      "title": "What belongs in a .gitignore file?",
+      "description": "A GitHub Foundations excerpt on keeping disposable local files outside repository history.",
+      "visibility": "PUBLIC",
+      "original": "videos/git-ignore/source.mp4",
+      "thumbnail": "videos/git-ignore/thumbnail.jpg",
+      "attribution": {
+        "author": "GitHub",
+        "url": "https://commons.wikimedia.org/wiki/File:Git_Foundations_-_Ignore.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "startSeconds": 53.0,
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "durationSeconds": 14.0,
+        "audioCodec": "aac",
+        "videoCodec": "h264",
+        "height": 720,
+        "sizeBytes": 327669
+      }
+    },
+    {
+      "key": "wok",
+      "channel": "vkus-momenta",
+      "title": "На сильном огне: несколько секунд у вока",
+      "description": "Камера остаётся рядом со сковородой. В кадре работа на огне и быстрые движения повара.",
+      "visibility": "PUBLIC",
+      "original": "videos/wok/source.mp4",
+      "thumbnail": "videos/wok/thumbnail.jpg",
+      "attribution": {
+        "author": "Benoît Prieur",
+        "url": "https://commons.wikimedia.org/wiki/File:Vid%C3%A9o_de_wok_(Sunsep%2C_Beynost).webm",
+        "license": "CC0 1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 1.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 14.0,
+        "sizeBytes": 7124864
+      }
+    },
+    {
+      "key": "solder-wire",
+      "channel": "silicon-lab",
+      "title": "Soldering wires in close-up",
+      "description": "A close view of a wire joint as the solder melts and flows. A short shop-floor reference with its original sound.",
+      "visibility": "PUBLIC",
+      "original": "videos/solder-wire/source.mp4",
+      "thumbnail": "videos/solder-wire/thumbnail.jpg",
+      "attribution": {
+        "author": "Kofani1997",
+        "url": "https://commons.wikimedia.org/wiki/File:Soldering_method_on_wires.webm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 5.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 12.0,
+        "sizeBytes": 6604745
+      }
+    },
+    {
+      "key": "pottery",
+      "channel": "kadr",
+      "title": "Форма из глины: работа на гончарном круге",
+      "description": "В коротком фрагменте Габби К. ладони меняют форму заготовки прямо на вращающемся круге.",
+      "visibility": "PUBLIC",
+      "original": "videos/pottery/source.mp4",
+      "thumbnail": "videos/pottery/thumbnail.jpg",
+      "attribution": {
+        "author": "Gabby K",
+        "url": "https://commons.wikimedia.org/wiki/File:Modelado_de_cer%C3%A1mica_en_torno.webm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 0.0,
+        "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0); replaces silent source track"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 11.976438,
+        "sizeBytes": 1521927
+      }
+    },
+    {
+      "key": "buelenhorn",
+      "channel": "beyond-roads",
+      "title": "Büelenhorn from above: following the ridge",
+      "description": "An aerial pass over Büelenhorn near Monstein. Watch how the ridge separates the open slopes from the valley below.",
+      "visibility": "PUBLIC",
+      "original": "videos/buelenhorn/source.mp4",
+      "thumbnail": "videos/buelenhorn/thumbnail.jpg",
+      "attribution": {
+        "author": "Capricorn4049",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "url": "https://commons.wikimedia.org/wiki/File:B%C3%BCelenhorn_(Monstein),_aerial_video.webm"
+      },
+      "edit": {
+        "startSeconds": 10,
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original source track with fades"
+      },
+      "media": {
+        "durationSeconds": 14.014,
+        "width": 1920,
+        "height": 1080,
+        "videoCodec": "h264",
+        "sizeBytes": 7353641,
+        "audioCodec": "aac"
+      }
+    },
+    {
+      "key": "moka",
+      "channel": "slow-living",
+      "title": "Coffee before the day begins: the moka pot",
+      "description": "Grind and brew with an Alessi moka pot. The familiar sounds do most of the work in this kitchen excerpt.",
+      "visibility": "PRIVATE",
+      "original": "videos/moka/source.mp4",
+      "thumbnail": "videos/moka/thumbnail.jpg",
+      "attribution": {
+        "author": "Shokuiku Cuisine",
+        "url": "https://commons.wikimedia.org/wiki/File:Brewing_Coffee_with_Moka_Alessi_and_Peugeot_Bresil_Mill_-_ASMR_Coffee_Making.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 182.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 14.0,
+        "sizeBytes": 1136674
+      }
+    },
+    {
+      "key": "aurora-iss",
+      "channel": "orbital",
+      "title": "Southern lights from the ISS",
+      "description": "A NASA visualization showing the aurora australis from orbit, with a quiet synthesized soundtrack.",
+      "visibility": "PUBLIC",
+      "original": "videos/aurora-iss/source.mp4",
+      "thumbnail": "videos/aurora-iss/thumbnail.jpg",
+      "attribution": {
+        "author": "NASA Scientific Visualization Studio / Marit Jentoft-Nilsen",
+        "url": "https://commons.wikimedia.org/wiki/File:Aurora_Australis_as_seen_from_ISS_(SVS31281_-_1080p25).webm",
+        "license": "Public domain (NASA, United States)",
+        "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 8.0,
+        "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0)"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 13.0,
+        "sizeBytes": 3027350
+      }
+    },
+    {
+      "key": "glanni",
+      "channel": "severny-marshrut",
+      "title": "Гланни: каскады северной Исландии",
+      "description": "В Гланни вода идёт широкими ступенями. В короткой зарисовке слышен сам водопад.",
+      "visibility": "PUBLIC",
+      "original": "videos/glanni/source.mp4",
+      "thumbnail": "videos/glanni/thumbnail.jpg",
+      "attribution": {
+        "author": "Alexander Grebenkov",
+        "url": "https://commons.wikimedia.org/wiki/File:Glanni_waterfalls_in_northern_Iceland.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "startSeconds": 0,
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original location sound, high-pass filter and fades"
+      },
+      "media": {
+        "durationSeconds": 11.0,
+        "audioCodec": "aac",
+        "width": 1280,
+        "height": 720,
+        "videoCodec": "h264",
+        "sizeBytes": 4537854
+      }
+    },
+    {
+      "key": "minetest-lava",
+      "channel": "respawn",
+      "title": "Minetest DevTest: watching lava spread",
+      "description": "A controlled scene from the development test game tracks lava as it moves through blocks.",
+      "visibility": "PUBLIC",
+      "original": "videos/minetest-lava/source.mp4",
+      "thumbnail": "videos/minetest-lava/thumbnail.jpg",
+      "attribution": {
+        "author": "PantheraLeo1359531 (video); Perttu Ahola and the Minetest Team (game)",
+        "url": "https://commons.wikimedia.org/wiki/File:Devtest_Minetest_5.6.1_Lava_block_2023.01.04_-_20.29.08.02.webm",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "edit": {
+        "startSeconds": 0.0,
+        "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0); replaces silent source track",
+        "video": "Excerpt, scaling and transcoding"
+      },
+      "media": {
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "sizeBytes": 1474530,
+        "height": 720,
+        "width": 1280,
+        "durationSeconds": 15.0005
+      }
+    },
+    {
+      "key": "lenz",
+      "channel": "prostaya-nauka",
+      "title": "Закон Ленца: магнит в опыте",
+      "description": "Короткая демонстрация электромагнитной индукции. Обратите внимание на движение в момент взаимодействия магнита и проводника.",
+      "visibility": "PUBLIC",
+      "original": "videos/lenz/source.mp4",
+      "thumbnail": "videos/lenz/thumbnail.jpg",
+      "attribution": {
+        "author": "Bs Hons Chemistry",
+        "url": "https://commons.wikimedia.org/wiki/File:Science_Amazing_Experiment_Lenz_Law.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 44.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 14.0,
+        "sizeBytes": 2450220
+      }
+    },
+    {
+      "key": "d8",
+      "channel": "critical-roll",
+      "title": "One roll of a d8",
+      "description": "An eight-sided die takes a short trip across the table. Watch the change in direction before it settles.",
+      "visibility": "PUBLIC",
+      "original": "videos/d8/source.mp4",
+      "thumbnail": "videos/d8/thumbnail.jpg",
+      "attribution": {
+        "author": "Airear",
+        "url": "https://commons.wikimedia.org/wiki/File:8-sided_dice_being_rolled.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 4.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 12.0,
+        "sizeBytes": 685599
+      }
+    },
+    {
+      "key": "visual-music",
+      "channel": "neon-frequency",
+      "title": "M1234: visual music in motion",
+      "description": "An excerpt from Alx. Morozov's piece. Watch the relationship between the pulse and the changing geometry.",
+      "visibility": "PUBLIC",
+      "original": "videos/visual-music/source.mp4",
+      "thumbnail": "videos/visual-music/thumbnail.jpg",
+      "attribution": {
+        "author": "Alx. Morozov",
+        "url": "https://commons.wikimedia.org/wiki/File:Visual_music_in_motion_M1234.webm",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 12.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 14.0,
+        "sizeBytes": 5677638
+      }
+    },
+    {
+      "key": "devtools",
+      "channel": "code-coffee",
+      "title": "Chrome DevTools: starting a JavaScript debugging session",
+      "description": "A short excerpt from Chrome Developers on opening the debugger and following code in the browser.",
+      "visibility": "PUBLIC",
+      "original": "videos/devtools/source.mp4",
+      "thumbnail": "videos/devtools/thumbnail.jpg",
+      "attribution": {
+        "author": "Google Chrome Developers",
+        "url": "https://commons.wikimedia.org/wiki/File:Debugging_JavaScript_Chrome_DevTools_101.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "startSeconds": 103.0,
+        "audio": "Original source audio; edge fades",
+        "video": "Excerpt, scaling and transcoding"
+      },
+      "media": {
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "sizeBytes": 418837,
+        "height": 720,
+        "width": 1280,
+        "durationSeconds": 14.0
+      }
+    },
+    {
+      "key": "basil-squid",
+      "channel": "vkus-momenta",
+      "title": "Кальмар с базиликом на улицах Бангкока",
+      "description": "Тайская уличная кухня крупным планом: кальмар, базилик и жареное яйцо в коротком фрагменте исходной съёмки.",
+      "visibility": "PUBLIC",
+      "original": "videos/basil-squid/source.mp4",
+      "thumbnail": "videos/basil-squid/thumbnail.jpg",
+      "attribution": {
+        "author": "Phan Rodighiero",
+        "url": "https://commons.wikimedia.org/wiki/File:Thai_Basil_Squid_Stir_Fry_with_Fried_Egg_-_Bangkok_Street_Food_2016.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 57.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 12.980001,
+        "sizeBytes": 4783654
+      }
+    },
+    {
+      "key": "baxter",
+      "channel": "silicon-lab",
+      "title": "Baxter sorts objects on the lab bench",
+      "description": "A research demo of Baxter moving objects between work areas. Keep an eye on the pause before each pickup.",
+      "visibility": "PUBLIC",
+      "original": "videos/baxter/source.mp4",
+      "thumbnail": "videos/baxter/thumbnail.jpg",
+      "attribution": {
+        "author": "Muhannad Alomari, David C. Hogg, Anthony G. Cohn",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "url": "https://commons.wikimedia.org/wiki/File:Baxter_full.webm"
+      },
+      "edit": {
+        "startSeconds": 34,
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original source track with fades"
+      },
+      "media": {
+        "durationSeconds": 14.0,
+        "width": 1280,
+        "height": 720,
+        "videoCodec": "h264",
+        "sizeBytes": 3079418,
+        "audioCodec": "aac"
+      }
+    },
+    {
+      "key": "wildlife-photographer",
+      "channel": "kadr",
+      "title": "Фотоохота из укрытия: кадр начинается с ожидания",
+      "description": "Фотограф дикой природы готовится к съёмке из укрытия. Камера показывает работу фотографа со стороны.",
+      "visibility": "PUBLIC",
+      "original": "videos/wildlife-photographer/source.mp4",
+      "thumbnail": "videos/wildlife-photographer/thumbnail.jpg",
+      "attribution": {
+        "author": "Giles Laurent",
+        "url": "https://commons.wikimedia.org/wiki/File:045_Wildlife_photographer_in_camouflage_clothing_taking_pictures_Video_by_Giles_Laurent.webm",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "edit": {
+        "startSeconds": 0.0,
+        "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0); replaces silent source track",
+        "video": "Excerpt, scaling and transcoding"
+      },
+      "media": {
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "sizeBytes": 1991530,
+        "height": 720,
+        "width": 1280,
+        "durationSeconds": 13.012
+      }
+    },
+    {
+      "key": "flight-alps",
+      "channel": "beyond-roads",
+      "title": "Flying over the Alps",
+      "description": "A short passage over the Alps with location audio. The ground shifts from ridges to valleys in a single view.",
+      "visibility": "PUBLIC",
+      "original": "videos/flight-alps/source.mp4",
+      "thumbnail": "videos/flight-alps/thumbnail.jpg",
+      "attribution": {
+        "author": "Quahadi",
+        "url": "https://commons.wikimedia.org/wiki/File:Flight_over_Alps_114129_1.webm",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 6.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 13.0,
+        "sizeBytes": 1465170
+      }
+    },
+    {
+      "key": "espresso",
+      "channel": "slow-living",
+      "title": "Sunday espresso: grind, tamp, pour",
+      "description": "A compact Sunday ritual with Scott Schiller: grind, distribute, tamp and watch the first drops of espresso.",
+      "visibility": "PUBLIC",
+      "original": "videos/espresso/source.mp4",
+      "thumbnail": "videos/espresso/thumbnail.jpg",
+      "attribution": {
+        "author": "Scott Schiller",
+        "url": "https://commons.wikimedia.org/wiki/File:Sunday_Morning_Espresso_Routine_-_Grind_%2B_distribute_%2B_tamp_%2B_extraction_(15-Second_Abridged_Version).webm",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "edit": {
+        "video": "Excerpt, scaling and transcoding",
+        "startSeconds": 0.0,
+        "audio": "Original source audio; edge fades"
+      },
+      "media": {
+        "width": 1280,
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "height": 720,
+        "durationSeconds": 14.983855,
+        "sizeBytes": 3824364
+      }
+    },
+    {
+      "key": "artemis-i",
+      "channel": "orbital",
+      "title": "Artemis I: night launch from the causeway",
+      "description": "NASA footage shows the ascent from across the water. Slow motion gives the exhaust and its reflection time to develop.",
+      "visibility": "PUBLIC",
+      "original": "videos/artemis-i/source.mp4",
+      "thumbnail": "videos/artemis-i/thumbnail.jpg",
+      "attribution": {
+        "author": "NASA Marshall Space Flight Center",
+        "license": "Public domain (NASA, United States)",
+        "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+        "url": "https://commons.wikimedia.org/wiki/File:Artemis_I_Launch_from_NASA_Causeway_(Slo_Mo)_(GX010506).webm"
+      },
+      "edit": {
+        "startSeconds": 38,
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original source track with fades"
+      },
+      "media": {
+        "durationSeconds": 20.02,
+        "width": 1920,
+        "height": 1080,
+        "videoCodec": "h264",
+        "sizeBytes": 8343482,
+        "audioCodec": "aac"
+      }
+    },
+    {
+      "key": "gullfoss",
+      "channel": "severny-marshrut",
+      "title": "Гюдльфосс: вода уходит в ущелье",
+      "description": "Вторая ступень Гюдльфосса прячется в разломе. Оригинальный шум воды помогает почувствовать масштаб.",
+      "visibility": "PUBLIC",
+      "original": "videos/gullfoss/source.mp4",
+      "thumbnail": "videos/gullfoss/thumbnail.jpg",
+      "attribution": {
+        "author": "Alexander Grebenkov",
+        "url": "https://commons.wikimedia.org/wiki/File:Gullfoss_waterfall_in_Iceland.webm",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "edit": {
+        "startSeconds": 3,
+        "video": "Excerpt, scaling and transcoding",
+        "audio": "Original location sound, high-pass filter and fades"
+      },
+      "media": {
+        "durationSeconds": 15.0,
+        "audioCodec": "aac",
+        "width": 1920,
+        "height": 1080,
+        "videoCodec": "h264",
+        "sizeBytes": 8056815
+      }
+    }
+  ],
+  "comments": [
+    {
+      "key": "nodecore-wood-1",
+      "video": "nodecore-wood",
+      "author": "respawn",
+      "text": "I keep trying to use habits from a different block game."
+    },
+    {
+      "key": "nodecore-wood-2",
+      "video": "nodecore-wood",
+      "author": "respawn",
+      "text": "This made more sense once I watched the cursor instead of the inventory."
+    },
+    {
+      "key": "nodecore-wood-3",
+      "video": "nodecore-wood",
+      "author": "respawn",
+      "text": "Wood tech is the point where my first world finally started to click."
+    },
+    {
+      "key": "chladni-1",
+      "video": "chladni",
+      "author": "beyond-roads",
+      "text": "Узор появляется так быстро, что хочется поставить замедление."
+    },
+    {
+      "key": "chladni-2",
+      "video": "chladni",
+      "author": "code-coffee",
+      "text": "Не ожидал, что звук здесь буквально можно увидеть."
+    },
+    {
+      "key": "chladni-3",
+      "video": "chladni",
+      "author": "severny-marshrut",
+      "text": "Самый занятный опыт из трёх, оставлю на потом ещё раз."
+    },
+    {
+      "key": "chladni-reply",
+      "video": "chladni",
+      "author": "prostaya-nauka",
+      "text": "Понаблюдайте за линиями: зёрна задерживаются там, где колебания слабее.",
+      "root": "chladni-1",
+      "target": "chladni-1"
+    },
+    {
+      "key": "calvin-dice-1",
+      "video": "calvin-dice",
+      "author": "vkus-momenta",
+      "text": "The low camera angle makes the dice feel huge."
+    },
+    {
+      "key": "calvin-dice-2",
+      "video": "calvin-dice",
+      "author": "respawn",
+      "text": "The texture of the table really comes through."
+    },
+    {
+      "key": "calvin-dice-3",
+      "video": "calvin-dice",
+      "author": "beyond-roads",
+      "text": "A quiet little detail that would work between campaign scenes."
+    },
+    {
+      "key": "automatonism-01-1",
+      "video": "automatonism-01",
+      "author": "prostaya-nauka",
+      "text": "Nice to see the patch while it actually runs."
+    },
+    {
+      "key": "automatonism-01-2",
+      "video": "automatonism-01",
+      "author": "slow-living",
+      "text": "This feels like opening someone else's sketchbook, in a good way."
+    },
+    {
+      "key": "automatonism-01-3",
+      "video": "automatonism-01",
+      "author": "vkus-momenta",
+      "text": "I recognized a texture from the other exercise but not the rhythm."
+    },
+    {
+      "key": "js-functions-1",
+      "video": "js-functions",
+      "author": "orbital",
+      "text": "I appreciate seeing these forms close together instead of on three different pages."
+    },
+    {
+      "key": "js-functions-2",
+      "video": "js-functions",
+      "author": "silicon-lab",
+      "text": "This explains why the same project seems to declare functions in every possible way."
+    },
+    {
+      "key": "js-functions-3",
+      "video": "js-functions",
+      "author": "prostaya-nauka",
+      "text": "Putting this in the notes for our study group."
+    },
+    {
+      "key": "wok-restaurant-1",
+      "video": "wok-restaurant",
+      "author": "kadr",
+      "text": "Хорошо видно, как повар организовал место вокруг плиты."
+    },
+    {
+      "key": "wok-restaurant-2",
+      "video": "wok-restaurant",
+      "author": "critical-roll",
+      "text": "Шум здесь совсем другой, чем снаружи ресторана."
+    },
+    {
+      "key": "wok-restaurant-3",
+      "video": "wok-restaurant",
+      "author": "orbital",
+      "text": "Хочется ещё один ракурс на рабочую станцию."
+    },
+    {
+      "key": "robotic-arm-1",
+      "video": "robotic-arm",
+      "author": "neon-frequency",
+      "text": "This would have made my school science fair ten times better."
+    },
+    {
+      "key": "robotic-arm-2",
+      "video": "robotic-arm",
+      "author": "severny-marshrut",
+      "text": "Using cardboard makes every joint easy to follow."
+    },
+    {
+      "key": "robotic-arm-3",
+      "video": "robotic-arm",
+      "author": "kadr",
+      "text": "Oddly satisfying to watch the movement travel along the rig."
+    },
+    {
+      "key": "robotic-arm-reply",
+      "video": "robotic-arm",
+      "author": "silicon-lab",
+      "text": "It pairs nicely with Baxter: the two arms solve very different problems.",
+      "root": "robotic-arm-1",
+      "target": "robotic-arm-1"
+    },
+    {
+      "key": "owl-princess-1",
+      "video": "owl-princess",
+      "author": "respawn",
+      "text": "Остановила кадр на переходе от пятен к деталям."
+    },
+    {
+      "key": "owl-princess-2",
+      "video": "owl-princess",
+      "author": "beyond-roads",
+      "text": "Всегда интересно, сколько работы скрывается в нескольких секундах таймлапса."
+    },
+    {
+      "key": "owl-princess-3",
+      "video": "owl-princess",
+      "author": "neon-frequency",
+      "text": "Хороший повод наконец открыть свой заброшенный скетчбук."
+    },
+    {
+      "key": "marmels-1",
+      "video": "marmels",
+      "author": "slow-living",
+      "text": "I had to look twice to spot the walls against the rock."
+    },
+    {
+      "key": "marmels-2",
+      "video": "marmels",
+      "author": "code-coffee",
+      "text": "What a wildly impractical place to build a castle."
+    },
+    {
+      "key": "marmels-3",
+      "video": "marmels",
+      "author": "respawn",
+      "text": "I'd watch an entire series on ruins seen from the air."
+    },
+    {
+      "key": "marmels-reply",
+      "video": "marmels",
+      "author": "beyond-roads",
+      "text": "Here the rock does as much of the storytelling as the masonry.",
+      "root": "marmels-1",
+      "target": "marmels-1"
+    },
+    {
+      "key": "hearth-1",
+      "video": "hearth",
+      "author": "vkus-momenta",
+      "text": "The crackle is much nicer than the one in my white-noise app."
+    },
+    {
+      "key": "hearth-2",
+      "video": "hearth",
+      "author": "prostaya-nauka",
+      "text": "The kind of clip you watch past the point you meant to stop."
+    },
+    {
+      "key": "hearth-3",
+      "video": "hearth",
+      "author": "beyond-roads",
+      "text": "I miss having a real hearth when the nights get cold."
+    },
+    {
+      "key": "hearth-reply",
+      "video": "hearth",
+      "author": "slow-living",
+      "text": "We left the fire to carry the sound on this one.",
+      "root": "hearth-1",
+      "target": "hearth-1"
+    },
+    {
+      "key": "solar-array-1",
+      "video": "solar-array",
+      "author": "critical-roll",
+      "text": "The panels give the shot a sense of how fast the view is moving."
+    },
+    {
+      "key": "solar-array-2",
+      "video": "solar-array",
+      "author": "slow-living",
+      "text": "This is one of those clips where the foreground matters."
+    },
+    {
+      "key": "solar-array-3",
+      "video": "solar-array",
+      "author": "vkus-momenta",
+      "text": "The edge of Earth stays bright even as the hardware goes dark."
+    },
+    {
+      "key": "dettifoss-1",
+      "video": "dettifoss",
+      "author": "orbital",
+      "text": "В наушниках гул прямо заполняет пространство."
+    },
+    {
+      "key": "dettifoss-2",
+      "video": "dettifoss",
+      "author": "silicon-lab",
+      "text": "Тут даже брызги кажутся отдельным потоком."
+    },
+    {
+      "key": "dettifoss-3",
+      "video": "dettifoss",
+      "author": "critical-roll",
+      "text": "После Гланни разница в масштабе особенно чувствуется."
+    },
+    {
+      "key": "dettifoss-reply",
+      "video": "dettifoss",
+      "author": "severny-marshrut",
+      "text": "Сохранили исходный гул, убрали только часть низкочастотного шума.",
+      "root": "dettifoss-1",
+      "target": "dettifoss-1"
+    },
+    {
+      "key": "nodecore-fire-1",
+      "video": "nodecore-fire",
+      "author": "beyond-roads",
+      "text": "I wish I had seen this before my first cold night in NodeCore."
+    },
+    {
+      "key": "nodecore-fire-2",
+      "video": "nodecore-fire",
+      "author": "code-coffee",
+      "text": "It's funny how satisfying a tiny pixel fire can be."
+    },
+    {
+      "key": "nodecore-fire-3",
+      "video": "nodecore-fire",
+      "author": "severny-marshrut",
+      "text": "I'm saving this next to my other survival notes."
+    },
+    {
+      "key": "nodecore-fire-reply",
+      "video": "nodecore-fire",
+      "author": "respawn",
+      "text": "The wood clip is the other half of that early-game routine.",
+      "root": "nodecore-fire-1",
+      "target": "nodecore-fire-1"
+    },
+    {
+      "key": "double-pendulums-1",
+      "video": "double-pendulums",
+      "author": "vkus-momenta",
+      "text": "Сначала кажется, что они так и будут идти вместе."
+    },
+    {
+      "key": "double-pendulums-2",
+      "video": "double-pendulums",
+      "author": "respawn",
+      "text": "За крайним маятником следить легче, чем за всеми сразу."
+    },
+    {
+      "key": "double-pendulums-3",
+      "video": "double-pendulums",
+      "author": "beyond-roads",
+      "text": "Показала детям, теперь просят сделать модель на картоне."
+    },
+    {
+      "key": "dice-slow-1",
+      "video": "dice-slow",
+      "author": "prostaya-nauka",
+      "text": "I counted the little last bounces this time."
+    },
+    {
+      "key": "dice-slow-2",
+      "video": "dice-slow",
+      "author": "slow-living",
+      "text": "A dice tray with this much room would never fit my table."
+    },
+    {
+      "key": "dice-slow-3",
+      "video": "dice-slow",
+      "author": "vkus-momenta",
+      "text": "This makes every roll look like a moment in the finale."
+    },
+    {
+      "key": "automatonism-05-1",
+      "video": "automatonism-05",
+      "author": "orbital",
+      "text": "The shifting rhythm took me a second to catch."
+    },
+    {
+      "key": "automatonism-05-2",
+      "video": "automatonism-05",
+      "author": "silicon-lab",
+      "text": "I wish more workshop demos kept the actual patch audio."
+    },
+    {
+      "key": "automatonism-05-3",
+      "video": "automatonism-05",
+      "author": "prostaya-nauka",
+      "text": "An unexpectedly good clip to listen to with your eyes closed."
+    },
+    {
+      "key": "automatonism-05-reply",
+      "video": "automatonism-05",
+      "author": "neon-frequency",
+      "text": "The first exercise on the channel gives a different starting point for the patch.",
+      "root": "automatonism-05-1",
+      "target": "automatonism-05-1"
+    },
+    {
+      "key": "git-ignore-1",
+      "video": "git-ignore",
+      "author": "kadr",
+      "text": "This is the clip I needed before my first build directory commit."
+    },
+    {
+      "key": "git-ignore-2",
+      "video": "git-ignore",
+      "author": "critical-roll",
+      "text": "I never thought to share the ignore rules with the rest of the team until I joined a larger project."
+    },
+    {
+      "key": "git-ignore-3",
+      "video": "git-ignore",
+      "author": "orbital",
+      "text": "My future self would like to thank past me for ignoring test output."
+    },
+    {
+      "key": "wok-1",
+      "video": "wok",
+      "author": "neon-frequency",
+      "text": "Звук кухни здесь лучше любой музыки."
+    },
+    {
+      "key": "wok-2",
+      "video": "wok",
+      "author": "severny-marshrut",
+      "text": "Видно, как мало времени между движениями повара."
+    },
+    {
+      "key": "wok-3",
+      "video": "wok",
+      "author": "kadr",
+      "text": "На домашней плите такой темп мне только снится."
+    },
+    {
+      "key": "wok-reply",
+      "video": "wok",
+      "author": "vkus-momenta",
+      "text": "В соседнем ролике видно, как движение руки меняется, когда повар работает с кальмаром.",
+      "root": "wok-1",
+      "target": "wok-1"
+    },
+    {
+      "key": "solder-wire-1",
+      "video": "solder-wire",
+      "author": "respawn",
+      "text": "Finally a close-up where I can actually see the solder flow."
+    },
+    {
+      "key": "solder-wire-2",
+      "video": "solder-wire",
+      "author": "beyond-roads",
+      "text": "I keep this kind of clip nearby when practicing on scrap wire."
+    },
+    {
+      "key": "solder-wire-3",
+      "video": "solder-wire",
+      "author": "neon-frequency",
+      "text": "The joint looks smaller than I expected when the tool moves away."
+    },
+    {
+      "key": "pottery-1",
+      "video": "pottery",
+      "author": "slow-living",
+      "text": "Поражает, насколько осторожно рука касается края."
+    },
+    {
+      "key": "pottery-2",
+      "video": "pottery",
+      "author": "code-coffee",
+      "text": "Когда движение повторяется, легче заметить, как поднимаются стенки."
+    },
+    {
+      "key": "pottery-3",
+      "video": "pottery",
+      "author": "respawn",
+      "text": "Смотрю перед своей первой записью в мастерскую."
+    },
+    {
+      "key": "pottery-reply",
+      "video": "pottery",
+      "author": "kadr",
+      "text": "Для сравнения посмотрите таймлапс иллюстрации: там форму тоже сначала намечают очень крупно.",
+      "root": "pottery-1",
+      "target": "pottery-1"
+    },
+    {
+      "key": "buelenhorn-1",
+      "video": "buelenhorn",
+      "author": "vkus-momenta",
+      "text": "That ridge would make a fine contour study."
+    },
+    {
+      "key": "buelenhorn-2",
+      "video": "buelenhorn",
+      "author": "prostaya-nauka",
+      "text": "The hillside looks so different once the camera gives it some room."
+    },
+    {
+      "key": "buelenhorn-3",
+      "video": "buelenhorn",
+      "author": "slow-living",
+      "text": "Saved this for a rainy afternoon with an atlas."
+    },
+    {
+      "key": "buelenhorn-reply",
+      "video": "buelenhorn",
+      "author": "beyond-roads",
+      "text": "The same overhead perspective works well on the Marmels ruins.",
+      "root": "buelenhorn-1",
+      "target": "buelenhorn-1"
+    },
+    {
+      "key": "moka-1",
+      "video": "moka",
+      "author": "slow-living",
+      "text": "The moka pot at my grandparents' house sounded just like that."
+    },
+    {
+      "key": "moka-2",
+      "video": "moka",
+      "author": "kadr",
+      "text": "I can almost smell the first puff of steam."
+    },
+    {
+      "key": "moka-3",
+      "video": "moka",
+      "author": "slow-living",
+      "text": "Someone else still using the hand grinder!"
+    },
+    {
+      "key": "aurora-iss-1",
+      "video": "aurora-iss",
+      "author": "severny-marshrut",
+      "text": "The glow near the horizon is what drew me in."
+    },
+    {
+      "key": "aurora-iss-2",
+      "video": "aurora-iss",
+      "author": "silicon-lab",
+      "text": "I left this running twice before reading the description."
+    },
+    {
+      "key": "aurora-iss-3",
+      "video": "aurora-iss",
+      "author": "critical-roll",
+      "text": "The ambient track gives the view plenty of room."
+    },
+    {
+      "key": "aurora-iss-reply",
+      "video": "aurora-iss",
+      "author": "orbital",
+      "text": "The visual comes from NASA's Scientific Visualization Studio. The music was added for this excerpt.",
+      "root": "aurora-iss-1",
+      "target": "aurora-iss-1"
+    },
+    {
+      "key": "glanni-1",
+      "video": "glanni",
+      "author": "kadr",
+      "text": "Вода расходится на несколько рукавов — заметил только при втором просмотре."
+    },
+    {
+      "key": "glanni-2",
+      "video": "glanni",
+      "author": "neon-frequency",
+      "text": "Камни по краям будто держат весь кадр."
+    },
+    {
+      "key": "glanni-3",
+      "video": "glanni",
+      "author": "orbital",
+      "text": "Люблю такие места, где слышно воду ещё до того, как её видно."
+    },
+    {
+      "key": "glanni-reply",
+      "video": "glanni",
+      "author": "severny-marshrut",
+      "text": "У Гланни именно ступени задают ритм кадру. На Гюдльфоссе совсем другой рисунок.",
+      "root": "glanni-1",
+      "target": "glanni-1"
+    },
+    {
+      "key": "minetest-lava-1",
+      "video": "minetest-lava",
+      "author": "vkus-momenta",
+      "text": "I wouldn't have thought to test this in DevTest first."
+    },
+    {
+      "key": "minetest-lava-2",
+      "video": "minetest-lava",
+      "author": "prostaya-nauka",
+      "text": "Watching the edge advance is oddly calming for lava."
+    },
+    {
+      "key": "minetest-lava-3",
+      "video": "minetest-lava",
+      "author": "beyond-roads",
+      "text": "Strong argument for keeping a spare exit when digging."
+    },
+    {
+      "key": "minetest-lava-reply",
+      "video": "minetest-lava",
+      "author": "respawn",
+      "text": "A small test world is handy for seeing the spread without anything else in the way.",
+      "root": "minetest-lava-1",
+      "target": "minetest-lava-1"
+    },
+    {
+      "key": "lenz-1",
+      "video": "lenz",
+      "author": "critical-roll",
+      "text": "Теперь есть что показать на уроке перед формулой."
+    },
+    {
+      "key": "lenz-2",
+      "video": "lenz",
+      "author": "slow-living",
+      "text": "Мне пришлось пересмотреть движение магнита, чтобы уловить момент."
+    },
+    {
+      "key": "lenz-3",
+      "video": "lenz",
+      "author": "vkus-momenta",
+      "text": "Спорили дома, почему так получается. Кадр отлично помогает начать разговор."
+    },
+    {
+      "key": "lenz-reply",
+      "video": "lenz",
+      "author": "prostaya-nauka",
+      "text": "Здесь удобно поставить на паузу в момент взаимодействия и обсудить направление движения.",
+      "root": "lenz-1",
+      "target": "lenz-1"
+    },
+    {
+      "key": "d8-1",
+      "video": "d8",
+      "author": "orbital",
+      "text": "My table hears that sound and goes quiet immediately."
+    },
+    {
+      "key": "d8-2",
+      "video": "d8",
+      "author": "silicon-lab",
+      "text": "The d8 always looks like it ought to land sooner than it does."
+    },
+    {
+      "key": "d8-3",
+      "video": "d8",
+      "author": "prostaya-nauka",
+      "text": "That bounce would feel a lot longer on a saving throw."
+    },
+    {
+      "key": "d8-reply",
+      "video": "d8",
+      "author": "critical-roll",
+      "text": "The slow-motion clip in this channel is a good companion if you want to follow each bounce.",
+      "root": "d8-1",
+      "target": "d8-1"
+    },
+    {
+      "key": "visual-music-1",
+      "video": "visual-music",
+      "author": "kadr",
+      "text": "The shapes feel almost percussive here."
+    },
+    {
+      "key": "visual-music-2",
+      "video": "visual-music",
+      "author": "critical-roll",
+      "text": "I'd like to see this projected onto a whole wall."
+    },
+    {
+      "key": "visual-music-3",
+      "video": "visual-music",
+      "author": "orbital",
+      "text": "It reminds me how much rhythm you can communicate with almost no scenery."
+    },
+    {
+      "key": "visual-music-reply",
+      "video": "visual-music",
+      "author": "neon-frequency",
+      "text": "The patch exercises are a fun counterpoint if you want to watch the sound being made.",
+      "root": "visual-music-1",
+      "target": "visual-music-1"
+    },
+    {
+      "key": "devtools-1",
+      "video": "devtools",
+      "author": "neon-frequency",
+      "text": "I rely on console output so much that I forget to open Sources."
+    },
+    {
+      "key": "devtools-2",
+      "video": "devtools",
+      "author": "severny-marshrut",
+      "text": "Breakpoints finally made sense when I watched a call step through."
+    },
+    {
+      "key": "devtools-3",
+      "video": "devtools",
+      "author": "kadr",
+      "text": "I'd send this to anyone opening DevTools for the first time."
+    },
+    {
+      "key": "devtools-reply",
+      "video": "devtools",
+      "author": "code-coffee",
+      "text": "Try it with a tiny function you already understand; then each step is easier to recognize.",
+      "root": "devtools-1",
+      "target": "devtools-1"
+    },
+    {
+      "key": "basil-squid-1",
+      "video": "basil-squid",
+      "author": "respawn",
+      "text": "В Бангкоке как раз на запах базилика находишь такие точки."
+    },
+    {
+      "key": "basil-squid-2",
+      "video": "basil-squid",
+      "author": "beyond-roads",
+      "text": "Жареное яйцо сверху — любимая часть таких блюд."
+    },
+    {
+      "key": "basil-squid-3",
+      "video": "basil-squid",
+      "author": "neon-frequency",
+      "text": "Почему я открыла это видео перед обедом?"
+    },
+    {
+      "key": "baxter-1",
+      "video": "baxter",
+      "author": "slow-living",
+      "text": "The little pause before the gripper closes is so telling."
+    },
+    {
+      "key": "baxter-2",
+      "video": "baxter",
+      "author": "code-coffee",
+      "text": "Industrial arms look almost patient at this speed."
+    },
+    {
+      "key": "baxter-3",
+      "video": "baxter",
+      "author": "respawn",
+      "text": "I'd be curious to see what happens when two objects are touching."
+    },
+    {
+      "key": "baxter-reply",
+      "video": "baxter",
+      "author": "silicon-lab",
+      "text": "This excerpt follows a regular sorting pass. Closely packed objects would make a good follow-up.",
+      "root": "baxter-1",
+      "target": "baxter-1"
+    },
+    {
+      "key": "wildlife-photographer-1",
+      "video": "wildlife-photographer",
+      "author": "vkus-momenta",
+      "text": "Ракурс со стороны фотографа редко попадает в такие подборки."
+    },
+    {
+      "key": "wildlife-photographer-2",
+      "video": "wildlife-photographer",
+      "author": "prostaya-nauka",
+      "text": "После этого смотришь на готовые фотографии немного иначе."
+    },
+    {
+      "key": "wildlife-photographer-3",
+      "video": "wildlife-photographer",
+      "author": "slow-living",
+      "text": "Маскировка сливается с местом удивительно хорошо."
+    },
+    {
+      "key": "wildlife-photographer-reply",
+      "video": "wildlife-photographer",
+      "author": "kadr",
+      "text": "Здесь хотелось оставить именно ожидание и подготовку, до готового снимка.",
+      "root": "wildlife-photographer-1",
+      "target": "wildlife-photographer-1"
+    },
+    {
+      "key": "flight-alps-1",
+      "video": "flight-alps",
+      "author": "critical-roll",
+      "text": "The distant peaks are my favorite part of this clip."
+    },
+    {
+      "key": "flight-alps-2",
+      "video": "flight-alps",
+      "author": "orbital",
+      "text": "A map makes the valleys look so small. This puts them back in perspective."
+    },
+    {
+      "key": "flight-alps-3",
+      "video": "flight-alps",
+      "author": "vkus-momenta",
+      "text": "Nice to hear the source instead of music across the whole flight."
+    },
+    {
+      "key": "flight-alps-reply",
+      "video": "flight-alps",
+      "author": "beyond-roads",
+      "text": "Try the other aerial clips after this one; they stay with one landmark a little longer.",
+      "root": "flight-alps-1",
+      "target": "flight-alps-1"
+    },
+    {
+      "key": "espresso-1",
+      "video": "espresso",
+      "author": "severny-marshrut",
+      "text": "I like that you can hear the tools being set down."
+    },
+    {
+      "key": "espresso-2",
+      "video": "espresso",
+      "author": "silicon-lab",
+      "text": "The first few drops are always the best part."
+    },
+    {
+      "key": "espresso-3",
+      "video": "espresso",
+      "author": "critical-roll",
+      "text": "This made me stop scrolling long enough to finish my own coffee."
+    },
+    {
+      "key": "espresso-reply",
+      "video": "espresso",
+      "author": "slow-living",
+      "text": "The short cut keeps a bit of each step. The moka clip has a much gentler pace.",
+      "root": "espresso-1",
+      "target": "espresso-1"
+    },
+    {
+      "key": "artemis-i-1",
+      "video": "artemis-i",
+      "author": "kadr",
+      "text": "The reflection on the water did as much for the shot as the rocket."
+    },
+    {
+      "key": "artemis-i-2",
+      "video": "artemis-i",
+      "author": "neon-frequency",
+      "text": "I always forget just how bright a night launch can get."
+    },
+    {
+      "key": "artemis-i-3",
+      "video": "artemis-i",
+      "author": "severny-marshrut",
+      "text": "The fixed camera makes the change in scale feel enormous."
+    },
+    {
+      "key": "artemis-i-reply",
+      "video": "artemis-i",
+      "author": "orbital",
+      "text": "The causeway angle is the reason we kept this stretch of the original shot.",
+      "root": "artemis-i-1",
+      "target": "artemis-i-1"
+    },
+    {
+      "key": "gullfoss-1",
+      "video": "gullfoss",
+      "author": "code-coffee",
+      "text": "Сколько же воды проходит за эти несколько секунд."
+    },
+    {
+      "key": "gullfoss-2",
+      "video": "gullfoss",
+      "author": "respawn",
+      "text": "Брызги над разломом на большом экране особенно хорошо видны."
+    },
+    {
+      "key": "gullfoss-3",
+      "video": "gullfoss",
+      "author": "kadr",
+      "text": "Это тот случай, когда хочется задержаться на общем плане."
+    },
+    {
+      "key": "gullfoss-reply",
+      "video": "gullfoss",
+      "author": "severny-marshrut",
+      "text": "Хороший повод позже добавить в подборку вид на ущелье с другой стороны.",
+      "root": "gullfoss-1",
+      "target": "gullfoss-1"
+    }
+  ],
+  "reactions": [
+    {
+      "video": "nodecore-wood",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "chladni",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "chladni",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "chladni",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "calvin-dice",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "calvin-dice",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "calvin-dice",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "calvin-dice",
+      "author": "prostaya-nauka",
+      "kind": "LIKE"
+    },
+    {
+      "video": "automatonism-01",
+      "author": "prostaya-nauka",
+      "kind": "LIKE"
+    },
+    {
+      "video": "automatonism-01",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "automatonism-01",
+      "author": "severny-marshrut",
+      "kind": "LIKE"
+    },
+    {
+      "video": "automatonism-01",
+      "author": "orbital",
+      "kind": "LIKE"
+    },
+    {
+      "video": "automatonism-01",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "js-functions",
+      "author": "orbital",
+      "kind": "LIKE"
+    },
+    {
+      "video": "js-functions",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "js-functions",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "js-functions",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "js-functions",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "js-functions",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "wok-restaurant",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "wok-restaurant",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "robotic-arm",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "robotic-arm",
+      "author": "critical-roll",
+      "kind": "LIKE"
+    },
+    {
+      "video": "robotic-arm",
+      "author": "prostaya-nauka",
+      "kind": "LIKE"
+    },
+    {
+      "video": "owl-princess",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "owl-princess",
+      "author": "severny-marshrut",
+      "kind": "LIKE"
+    },
+    {
+      "video": "owl-princess",
+      "author": "orbital",
+      "kind": "LIKE"
+    },
+    {
+      "video": "owl-princess",
+      "author": "slow-living",
+      "kind": "DISLIKE"
+    },
+    {
+      "video": "marmels",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "marmels",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "marmels",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "marmels",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "marmels",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "hearth",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "hearth",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "hearth",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "hearth",
+      "author": "critical-roll",
+      "kind": "LIKE"
+    },
+    {
+      "video": "hearth",
+      "author": "prostaya-nauka",
+      "kind": "LIKE"
+    },
+    {
+      "video": "hearth",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "solar-array",
+      "author": "critical-roll",
+      "kind": "LIKE"
+    },
+    {
+      "video": "solar-array",
+      "author": "prostaya-nauka",
+      "kind": "LIKE"
+    },
+    {
+      "video": "dettifoss",
+      "author": "orbital",
+      "kind": "LIKE"
+    },
+    {
+      "video": "dettifoss",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "dettifoss",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "nodecore-fire",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "nodecore-fire",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "nodecore-fire",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "nodecore-fire",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "double-pendulums",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "double-pendulums",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "double-pendulums",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "double-pendulums",
+      "author": "critical-roll",
+      "kind": "LIKE"
+    },
+    {
+      "video": "double-pendulums",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "dice-slow",
+      "author": "prostaya-nauka",
+      "kind": "LIKE"
+    },
+    {
+      "video": "dice-slow",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "dice-slow",
+      "author": "severny-marshrut",
+      "kind": "LIKE"
+    },
+    {
+      "video": "dice-slow",
+      "author": "orbital",
+      "kind": "DISLIKE"
+    },
+    {
+      "video": "dice-slow",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "dice-slow",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "automatonism-05",
+      "author": "orbital",
+      "kind": "LIKE"
+    },
+    {
+      "video": "automatonism-05",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "git-ignore",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "git-ignore",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "git-ignore",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "wok",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "wok",
+      "author": "critical-roll",
+      "kind": "LIKE"
+    },
+    {
+      "video": "wok",
+      "author": "prostaya-nauka",
+      "kind": "LIKE"
+    },
+    {
+      "video": "wok",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "solder-wire",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "solder-wire",
+      "author": "severny-marshrut",
+      "kind": "LIKE"
+    },
+    {
+      "video": "solder-wire",
+      "author": "orbital",
+      "kind": "LIKE"
+    },
+    {
+      "video": "solder-wire",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "solder-wire",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "pottery",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "pottery",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "pottery",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "pottery",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "pottery",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "pottery",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "buelenhorn",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "buelenhorn",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "moka",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "moka",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "aurora-iss",
+      "author": "severny-marshrut",
+      "kind": "LIKE"
+    },
+    {
+      "video": "aurora-iss",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "aurora-iss",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "aurora-iss",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "glanni",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "glanni",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "glanni",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "glanni",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "glanni",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "minetest-lava",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "minetest-lava",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "minetest-lava",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "minetest-lava",
+      "author": "critical-roll",
+      "kind": "LIKE"
+    },
+    {
+      "video": "minetest-lava",
+      "author": "prostaya-nauka",
+      "kind": "LIKE"
+    },
+    {
+      "video": "minetest-lava",
+      "author": "severny-marshrut",
+      "kind": "LIKE"
+    },
+    {
+      "video": "lenz",
+      "author": "critical-roll",
+      "kind": "LIKE"
+    },
+    {
+      "video": "lenz",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "d8",
+      "author": "orbital",
+      "kind": "LIKE"
+    },
+    {
+      "video": "d8",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "d8",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "visual-music",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "visual-music",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "visual-music",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "visual-music",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "devtools",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "devtools",
+      "author": "critical-roll",
+      "kind": "LIKE"
+    },
+    {
+      "video": "devtools",
+      "author": "prostaya-nauka",
+      "kind": "LIKE"
+    },
+    {
+      "video": "devtools",
+      "author": "respawn",
+      "kind": "DISLIKE"
+    },
+    {
+      "video": "devtools",
+      "author": "severny-marshrut",
+      "kind": "LIKE"
+    },
+    {
+      "video": "basil-squid",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "basil-squid",
+      "author": "severny-marshrut",
+      "kind": "LIKE"
+    },
+    {
+      "video": "basil-squid",
+      "author": "orbital",
+      "kind": "LIKE"
+    },
+    {
+      "video": "basil-squid",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "basil-squid",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "basil-squid",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "baxter",
+      "author": "slow-living",
+      "kind": "LIKE"
+    },
+    {
+      "video": "baxter",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "wildlife-photographer",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "wildlife-photographer",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "wildlife-photographer",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "flight-alps",
+      "author": "critical-roll",
+      "kind": "LIKE"
+    },
+    {
+      "video": "flight-alps",
+      "author": "prostaya-nauka",
+      "kind": "LIKE"
+    },
+    {
+      "video": "flight-alps",
+      "author": "respawn",
+      "kind": "LIKE"
+    },
+    {
+      "video": "flight-alps",
+      "author": "severny-marshrut",
+      "kind": "LIKE"
+    },
+    {
+      "video": "espresso",
+      "author": "severny-marshrut",
+      "kind": "LIKE"
+    },
+    {
+      "video": "espresso",
+      "author": "orbital",
+      "kind": "LIKE"
+    },
+    {
+      "video": "espresso",
+      "author": "beyond-roads",
+      "kind": "LIKE"
+    },
+    {
+      "video": "espresso",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "espresso",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "artemis-i",
+      "author": "kadr",
+      "kind": "LIKE"
+    },
+    {
+      "video": "artemis-i",
+      "author": "silicon-lab",
+      "kind": "LIKE"
+    },
+    {
+      "video": "artemis-i",
+      "author": "vkus-momenta",
+      "kind": "LIKE"
+    },
+    {
+      "video": "artemis-i",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "artemis-i",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    },
+    {
+      "video": "artemis-i",
+      "author": "critical-roll",
+      "kind": "LIKE"
+    },
+    {
+      "video": "gullfoss",
+      "author": "code-coffee",
+      "kind": "LIKE"
+    },
+    {
+      "video": "gullfoss",
+      "author": "neon-frequency",
+      "kind": "LIKE"
+    }
+  ],
+  "subscriptions": [
+    {
+      "author": "severny-marshrut",
+      "target": "orbital"
+    },
+    {
+      "author": "severny-marshrut",
+      "target": "kadr"
+    },
+    {
+      "author": "severny-marshrut",
+      "target": "code-coffee"
+    },
+    {
+      "author": "orbital",
+      "target": "slow-living"
+    },
+    {
+      "author": "orbital",
+      "target": "silicon-lab"
+    },
+    {
+      "author": "orbital",
+      "target": "neon-frequency"
+    },
+    {
+      "author": "slow-living",
+      "target": "beyond-roads"
+    },
+    {
+      "author": "slow-living",
+      "target": "vkus-momenta"
+    },
+    {
+      "author": "slow-living",
+      "target": "critical-roll"
+    },
+    {
+      "author": "beyond-roads",
+      "target": "kadr"
+    },
+    {
+      "author": "beyond-roads",
+      "target": "code-coffee"
+    },
+    {
+      "author": "beyond-roads",
+      "target": "prostaya-nauka"
+    },
+    {
+      "author": "kadr",
+      "target": "silicon-lab"
+    },
+    {
+      "author": "kadr",
+      "target": "neon-frequency"
+    },
+    {
+      "author": "kadr",
+      "target": "respawn"
+    },
+    {
+      "author": "silicon-lab",
+      "target": "vkus-momenta"
+    },
+    {
+      "author": "silicon-lab",
+      "target": "critical-roll"
+    },
+    {
+      "author": "silicon-lab",
+      "target": "severny-marshrut"
+    },
+    {
+      "author": "vkus-momenta",
+      "target": "code-coffee"
+    },
+    {
+      "author": "vkus-momenta",
+      "target": "prostaya-nauka"
+    },
+    {
+      "author": "vkus-momenta",
+      "target": "orbital"
+    },
+    {
+      "author": "code-coffee",
+      "target": "neon-frequency"
+    },
+    {
+      "author": "code-coffee",
+      "target": "respawn"
+    },
+    {
+      "author": "code-coffee",
+      "target": "slow-living"
+    },
+    {
+      "author": "neon-frequency",
+      "target": "critical-roll"
+    },
+    {
+      "author": "neon-frequency",
+      "target": "severny-marshrut"
+    },
+    {
+      "author": "neon-frequency",
+      "target": "beyond-roads"
+    },
+    {
+      "author": "critical-roll",
+      "target": "prostaya-nauka"
+    },
+    {
+      "author": "critical-roll",
+      "target": "orbital"
+    },
+    {
+      "author": "critical-roll",
+      "target": "kadr"
+    },
+    {
+      "author": "prostaya-nauka",
+      "target": "respawn"
+    },
+    {
+      "author": "prostaya-nauka",
+      "target": "slow-living"
+    },
+    {
+      "author": "prostaya-nauka",
+      "target": "silicon-lab"
+    },
+    {
+      "author": "respawn",
+      "target": "severny-marshrut"
+    },
+    {
+      "author": "respawn",
+      "target": "beyond-roads"
+    },
+    {
+      "author": "respawn",
+      "target": "vkus-momenta"
+    }
+  ],
+  "playlists": [
+    {
+      "key": "iceland",
+      "owner": "severny-marshrut",
+      "title": "Три голоса Исландии",
+      "description": "От ступеней Гланни до грохота Деттифосса.",
+      "visibility": "PUBLIC",
+      "items": [
+        "glanni",
+        "gullfoss",
+        "dettifoss"
+      ]
+    },
+    {
+      "key": "alpine",
+      "owner": "beyond-roads",
+      "title": "Airborne over the Alps",
+      "description": "Peaks, a pass and a ruin clinging to the rock.",
+      "visibility": "PUBLIC",
+      "items": [
+        "flight-alps",
+        "buelenhorn",
+        "marmels"
+      ]
+    },
+    {
+      "key": "orbit",
+      "owner": "orbital",
+      "title": "From the causeway to orbit",
+      "description": "One departure and two perspectives from above.",
+      "visibility": "PUBLIC",
+      "items": [
+        "artemis-i",
+        "solar-array",
+        "aurora-iss"
+      ]
+    },
+    {
+      "key": "bench",
+      "owner": "silicon-lab",
+      "title": "On the workbench",
+      "description": "From solder to syringes to a research arm.",
+      "visibility": "PUBLIC",
+      "items": [
+        "solder-wire",
+        "robotic-arm",
+        "baxter",
+        "lenz"
+      ]
+    },
+    {
+      "key": "morning",
+      "owner": "slow-living",
+      "title": "A slower morning",
+      "description": "Coffee and a place to sit for a few minutes.",
+      "visibility": "PUBLIC",
+      "items": [
+        "espresso",
+        "hearth"
+      ]
+    },
+    {
+      "key": "craft",
+      "owner": "kadr",
+      "title": "Руки и инструменты",
+      "description": "Глина, цифровая иллюстрация и внимательный взгляд фотографа.",
+      "visibility": "PUBLIC",
+      "items": [
+        "pottery",
+        "owl-princess",
+        "wildlife-photographer"
+      ]
+    },
+    {
+      "key": "magnet",
+      "owner": "prostaya-nauka",
+      "title": "Движение, которое видно",
+      "description": "Три коротких опыта о магнитном поле, хаосе и вибрации.",
+      "visibility": "PUBLIC",
+      "items": [
+        "lenz",
+        "double-pendulums",
+        "chladni"
+      ]
+    },
+    {
+      "key": "patch",
+      "owner": "neon-frequency",
+      "title": "Patch notes for late nights",
+      "description": "Two workshop patches and a piece of visual music.",
+      "visibility": "PUBLIC",
+      "items": [
+        "automatonism-01",
+        "automatonism-05",
+        "visual-music"
+      ]
+    },
+    {
+      "key": "workflow",
+      "owner": "code-coffee",
+      "title": "A practical JavaScript break",
+      "description": "Debug a function and tidy up its repository.",
+      "visibility": "PUBLIC",
+      "items": [
+        "devtools",
+        "js-functions",
+        "git-ignore"
+      ]
+    },
+    {
+      "key": "private-notes",
+      "owner": "kadr",
+      "title": "Утренние заметки для себя",
+      "description": "Личные наблюдения и ролик, к которому автор дал доступ.",
+      "visibility": "PRIVATE",
+      "items": [
+        "moka",
+        "pottery",
+        "espresso"
+      ]
+    }
+  ],
+  "grants": [
+    {
+      "video": "moka",
+      "viewer": "kadr"
+    }
+  ],
+  "reports": [
+    {
+      "video": "wok-restaurant",
+      "author": "kadr",
+      "resolve": true,
+      "text": "Учебная закрытая жалоба: продемонстрировать скрытие видео модератором."
+    },
+    {
+      "video": "git-ignore",
+      "author": "silicon-lab",
+      "resolve": false,
+      "text": "Учебная открытая жалоба: уточнить подпись к фрагменту о локальных файлах."
+    }
+  ],
+  "files": {
+    "channels/severny-marshrut/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 85910,
+      "sha256": "3486229520ea0e9dc5a931eb382c33a8308ade4f95e2c0cdcf5e724e889caa7c",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/56d3a6ba-3168-48dc-94bb-fe18cd8685cd.png"
+    },
+    "channels/severny-marshrut/banner.jpg": {
+      "kind": "banners",
+      "bytes": 393792,
+      "sha256": "af46425d09fecef76350ec6becb75d940fbd0919416b9a712e2c3e06715839bd",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/Северный маршрут_ Путешествие по краю земли.png"
+    },
+    "videos/glanni/source.mp4": {
+      "kind": "video",
+      "bytes": 4537854,
+      "sha256": "4b8424d3298b01133955fa830069552b9c909fda87a894e0fad7d4ff87096675",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/severny-marshrut/glanni.mp4"
+    },
+    "videos/glanni/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 105660,
+      "sha256": "3612feab468b8cffbf7f854d4fd1a6f429946cf7fc46318f5370888791868285",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_43.webp"
+    },
+    "videos/gullfoss/source.mp4": {
+      "kind": "video",
+      "bytes": 8056815,
+      "sha256": "0882076576a5dab700f88c7d73216598cad85c507fb32a4986bb335110aecafe",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/severny-marshrut/gullfoss.mp4"
+    },
+    "videos/gullfoss/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 99298,
+      "sha256": "b3f4e2dd36a9b19ace0919519341d7b9e7d3a2a143d037c0256be2f195fa4457",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_40.webp"
+    },
+    "videos/dettifoss/source.mp4": {
+      "kind": "video",
+      "bytes": 8036029,
+      "sha256": "6e624796b1ec2d95af9a35dc457b3fbe81dd4fdc6bba6e90e8ca774dbcf494e1",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/severny-marshrut/dettifoss.mp4"
+    },
+    "videos/dettifoss/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 96264,
+      "sha256": "4bea8cbe0c4e2c20e2329e6b9976d3bafbfc4310812e76bb67813920cdd05dab",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_46.webp"
+    },
+    "channels/beyond-roads/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 94735,
+      "sha256": "6fc80f7f0ce73354e6b2606d076444cea5ce8474828c475d0ceb91dad5edaea8",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/53b6e998-ff51-4404-9c67-f54f5fde628a.png"
+    },
+    "channels/beyond-roads/banner.jpg": {
+      "kind": "banners",
+      "bytes": 388121,
+      "sha256": "e3ca3c1a79c4783b2682bd0f98d6a49c8f375e654ac525d2417facd86c11e1f9",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/Путешествие к горному замку на закате.png"
+    },
+    "videos/buelenhorn/source.mp4": {
+      "kind": "video",
+      "bytes": 7353641,
+      "sha256": "c4052c9d787575304bae529b36cc135107de5b43bd613c3f62c62316c1c5074f",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/beyond-roads/buelenhorn.mp4"
+    },
+    "videos/buelenhorn/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 113062,
+      "sha256": "557b0c6980c7eb399386909623a11d7b0ceab19cf382920bf68ceeb308120d75",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_30.webp"
+    },
+    "videos/flight-alps/source.mp4": {
+      "kind": "video",
+      "bytes": 1465170,
+      "sha256": "e8af704b1faa0c54d4ea8d5c1e2e6307b8f7cf293ad3c8b15cb4e23a0f6b86d9",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/beyond-roads/flight-alps.mp4"
+    },
+    "videos/flight-alps/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 113188,
+      "sha256": "48eafda3703b441cd8a5b1ab622b6bec4f834bd7549035ead41dc4d0e6389148",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_36.webp"
+    },
+    "videos/marmels/source.mp4": {
+      "kind": "video",
+      "bytes": 7097487,
+      "sha256": "812316e78ff13cb08f8f868102890d0870bc7bc0cd75078a869d4d1d1489e56b",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/beyond-roads/marmels.mp4"
+    },
+    "videos/marmels/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 122539,
+      "sha256": "0f2c85012c37c1579cc981f07b91684540120e62be4d78dbf304daff068fa5f3",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_33.webp"
+    },
+    "channels/silicon-lab/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 71356,
+      "sha256": "e6ce2ddfac9f811f45096ce183133670d331112e217da5e7c43383b03184a111",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/04c6099c-c696-40a7-af1d-c498546f74ff.png"
+    },
+    "channels/silicon-lab/banner.jpg": {
+      "kind": "banners",
+      "bytes": 288245,
+      "sha256": "74cbe86e1d9d19025aced25bef6780dea88e87580a57d61333db2b5f7a92964b",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/Неоновая лаборатория Silicon Lab.png"
+    },
+    "videos/baxter/source.mp4": {
+      "kind": "video",
+      "bytes": 3079418,
+      "sha256": "84e8cd7c7e3c023c08cb09338d2fc0e02bc13a61779f188e643860ec81c7d269",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/silicon-lab/baxter.mp4"
+    },
+    "videos/baxter/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 107597,
+      "sha256": "ce5e68631c6d2ccef1ac1d07812d6c11b0b0d32c0cdc464d373877a085312c95",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_24_57.png"
+    },
+    "videos/solder-wire/source.mp4": {
+      "kind": "video",
+      "bytes": 6604745,
+      "sha256": "8ee6a0c6a83aa0c845b3c3e2bc21ffa3d934cbea3f9fa7f61ae7ebfb07819811",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/silicon-lab/solder-wire.mp4"
+    },
+    "videos/solder-wire/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 115385,
+      "sha256": "fdc996768803a569fbb4f7bcea83fc42eed0ecb64ded04788aef0cb7d1b87003",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_09.png"
+    },
+    "videos/robotic-arm/source.mp4": {
+      "kind": "video",
+      "bytes": 1325453,
+      "sha256": "b73bae539da0ae34114730ac30b9135aa97c00d8640987150ad4704a457161cb",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/silicon-lab/robotic-arm.mp4"
+    },
+    "videos/robotic-arm/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 107953,
+      "sha256": "3f2b25a6d859f63b8ea5e019b4cdb069d68b0df9f76e7e688c8b65b4eef63a0c",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_04.png"
+    },
+    "channels/orbital/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 64782,
+      "sha256": "6cd895f9478ab2d1cf57542ee8b54149cb7d195b23fffc7d79251021f75d7950",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/c79ed48f-9fe9-4ea6-bf35-0ebe0ee162a1.png"
+    },
+    "channels/orbital/banner.jpg": {
+      "kind": "banners",
+      "bytes": 315685,
+      "sha256": "110356cbbcbf29bf25577f5e9c397b9d31f538c04f20f3b3b4e4a49d745765eb",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/Орбитальный рассвет над Землёй.png"
+    },
+    "videos/artemis-i/source.mp4": {
+      "kind": "video",
+      "bytes": 8343482,
+      "sha256": "37a9f35bc6c594953d86ff7700473f0c3e98b88703f483bb1d35b9d6cd687095",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/orbital/artemis-i.mp4"
+    },
+    "videos/artemis-i/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 111841,
+      "sha256": "21b317f66cb11c8a458b380bb93a9974937121d49c97982b3e14ae47a3ce13d2",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_24_25.png"
+    },
+    "videos/aurora-iss/source.mp4": {
+      "kind": "video",
+      "bytes": 3027350,
+      "sha256": "6e7a345f5009c12499d994352b7c63716cff7a53255576d48a7f86a1c1cef14e",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/orbital/aurora-iss.mp4"
+    },
+    "videos/aurora-iss/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 109462,
+      "sha256": "2d96f83de5440e2394740a299eac06ce9c519e66fdf1fb931d9d43da409352b1",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_24_30.png"
+    },
+    "videos/solar-array/source.mp4": {
+      "kind": "video",
+      "bytes": 2654716,
+      "sha256": "490aa1fea7d954223d3ced09b719cde7df6ece8c148079787fa5d5fe02395318",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/orbital/solar-array.mp4"
+    },
+    "videos/solar-array/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 104395,
+      "sha256": "16099cbc106806be6ded1716620321e45454cb02af89d67a92fcd4b3afea989d",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_24_12.png"
+    },
+    "channels/critical-roll/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 43823,
+      "sha256": "a8c978b22a9b2e216bf80ce288fe0aebee9a42a731329c082fea15a5d0882973",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/Dnd_avatar.png"
+    },
+    "channels/critical-roll/banner.jpg": {
+      "kind": "banners",
+      "bytes": 315981,
+      "sha256": "a762baddbadc5c827081775f02fd24505c5157ae78690c7eb4d6e2f3d234b271",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/DnD_ Истории, которые мы играем.png"
+    },
+    "videos/d8/source.mp4": {
+      "kind": "video",
+      "bytes": 685599,
+      "sha256": "3e6628be9183960e3e1d3182ce5cee806a54b44415718c666964e4003cbdab02",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/critical-roll/d8.mp4"
+    },
+    "videos/d8/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 104132,
+      "sha256": "db02c98038832c443f09e60563e83ff8f213bfc7fba112e6dd0d4ca0b4486306",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_23_27.webp"
+    },
+    "videos/dice-slow/source.mp4": {
+      "kind": "video",
+      "bytes": 5294751,
+      "sha256": "7d655c68b2609955c8f99bbe18dbae589331157e27ad274d6af61430bb419296",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/critical-roll/dice-slow.mp4"
+    },
+    "videos/dice-slow/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 108721,
+      "sha256": "ee4ab0b567d4a014a8095e4e8cfa256c12c78c365ccd97ffa6bf1d4a60ced3e6",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_23_32.webp"
+    },
+    "videos/calvin-dice/source.mp4": {
+      "kind": "video",
+      "bytes": 1329580,
+      "sha256": "f9c5c2f42ce50ae2d4ab9a3b88cf3b1ab7d4879664cdacaaf8868ba891fdc69f",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/critical-roll/calvin-dice.mp4"
+    },
+    "videos/calvin-dice/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 128122,
+      "sha256": "32fd1602c6b68c47fa30cfdf9998cda1fce2879197e9486fd5c58f6c77fa2b13",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_23_36.webp"
+    },
+    "channels/slow-living/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 74612,
+      "sha256": "f2b2e3b8f68de31f3ef2e76cdd4ffde497dc1ba238b6ffa4af0544ee7df02a0b",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/Уютный кофе у солнечного окна.png"
+    },
+    "channels/slow-living/banner.jpg": {
+      "kind": "banners",
+      "bytes": 289355,
+      "sha256": "86dfad604717b850506c7f306be88aa937a92ea5840c8f9cdf0424248ab05162",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/Уютный интерьер в стиле Slow Living.png"
+    },
+    "videos/espresso/source.mp4": {
+      "kind": "video",
+      "bytes": 3824364,
+      "sha256": "ead4003d1e2057dcf47c4769662c35d36c3027bed955fd3411edbbbf0b98287b",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/slow-living/espresso.mp4"
+    },
+    "videos/espresso/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 75181,
+      "sha256": "716c3ef96725acbc45e544f26b741f2b5d8f5931bd82a57b626e60beb21f1448",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_22_02.webp"
+    },
+    "videos/moka/source.mp4": {
+      "kind": "video",
+      "bytes": 1136674,
+      "sha256": "556e3d217be79bd37f04d97705ba66199ba900da71d5b11e0d3587a198c71eba",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/slow-living/moka.mp4"
+    },
+    "videos/moka/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 81442,
+      "sha256": "178338b9b17357aeee1ba21852e23a17372fb8b444dec4f999a714dafacf1ffc",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_22_09.webp"
+    },
+    "videos/hearth/source.mp4": {
+      "kind": "video",
+      "bytes": 3618118,
+      "sha256": "c76a1dd79fa44e7f5a13294fe55fd27dd2414d4a1421395789a0a0bb7ba2b765",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/slow-living/hearth.mp4"
+    },
+    "videos/hearth/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 67449,
+      "sha256": "4af08883f59697fc5f2c17ccb3ec8b5241326bf91c103a0660f7c51521e146b4",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_22_21.webp"
+    },
+    "channels/vkus-momenta/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 79926,
+      "sha256": "8b1c0079300296e6725384d45cd3315cdc8895034e7b25ebbe56c6bcb1a13c74",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/Тальятелле с томатами и базиликом.png"
+    },
+    "channels/vkus-momenta/banner.jpg": {
+      "kind": "banners",
+      "bytes": 306480,
+      "sha256": "075bd3cdfe9118d59fa5f58d4a6479e0a600497bda8ce4222b7c12e68235a208",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/Аппетитный стейк с розмарином и овощами.png"
+    },
+    "videos/wok/source.mp4": {
+      "kind": "video",
+      "bytes": 7124864,
+      "sha256": "6b9ecfa3a24276daeb61fcc5846a11de9116fc926bf9541165a6f9294ade4b9c",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/vkus-momenta/wok.mp4"
+    },
+    "videos/wok/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 106099,
+      "sha256": "fb97093838f52262aea63c725209dedf3d63b363a2573d79815b0e8fccc1f7d8",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_22_34.webp"
+    },
+    "videos/basil-squid/source.mp4": {
+      "kind": "video",
+      "bytes": 4783654,
+      "sha256": "b11b55b55fb407926bf0f726f566bf820a200d685ce3112b2e16ed814fab45fa",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/vkus-momenta/basil-squid.mp4"
+    },
+    "videos/basil-squid/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 105550,
+      "sha256": "d269bca1eb28cb8645f84e6905fd742204ca01d6721a4633dad97972494a820d",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_22_44.webp"
+    },
+    "videos/wok-restaurant/source.mp4": {
+      "kind": "video",
+      "bytes": 7081448,
+      "sha256": "61af739bab1a17a5448eabf07e3b67a11495366d938261dd73bbbb5c3aae67fe",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/vkus-momenta/wok-restaurant.mp4"
+    },
+    "videos/wok-restaurant/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 104682,
+      "sha256": "2884f61fcaf44036c5d8c1c7bc8bc720e65f7d231d3833bbf19097113337174c",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_22_39.webp"
+    },
+    "channels/kadr/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 57875,
+      "sha256": "70ad7ab888ee613856610e06efe2447c2c2721607ef6b7d1951d82f2fe121f8c",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/Объектив с закатом в горах.png"
+    },
+    "channels/kadr/banner.jpg": {
+      "kind": "banners",
+      "bytes": 177900,
+      "sha256": "7496725a31e5caf51ef8e3759fff32871f80bf12c9218c8e531aa432b0ee7b30",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/КАДР_ Горы в объективе.png"
+    },
+    "videos/pottery/source.mp4": {
+      "kind": "video",
+      "bytes": 1521927,
+      "sha256": "d835aed56733b8500dde4bc21613a80d061d6e716abca3e055d6b5cbfac5c955",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/kadr/pottery.mp4"
+    },
+    "videos/pottery/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 46166,
+      "sha256": "fb4f363eeea4f8a568c57ecb7d36f301fec74557d1cac76238606d6507ba2f6e",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_23_18.webp"
+    },
+    "videos/owl-princess/source.mp4": {
+      "kind": "video",
+      "bytes": 657812,
+      "sha256": "29e777bb5e9bd742c4b96ae7db6458fb7802e969805b5ec43056f34cd468ded4",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/kadr/owl-princess.mp4"
+    },
+    "videos/owl-princess/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 73422,
+      "sha256": "1cae38ad11951c824e3ddfb10b89ee97d5a60a2cddebc92e69e9bba3b97e09af",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_23_09.webp"
+    },
+    "videos/wildlife-photographer/source.mp4": {
+      "kind": "video",
+      "bytes": 1991530,
+      "sha256": "3c51b196513b2c82a9f497455ec6105d73390b8a6536118e5914d9e5f233e0d7",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/kadr/wildlife-photographer.mp4"
+    },
+    "videos/wildlife-photographer/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 67521,
+      "sha256": "486068626beb57de89034714adaf55dec3b785ac40a63b8f339d951ca5f70fb5",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_23_04.webp"
+    },
+    "channels/neon-frequency/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 61487,
+      "sha256": "d19a42fd3829e71ca88c044071d0859e78f1de2afb569f0cba8299e8f99c0c47",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/Неоновый синтвейв-эквалайзер с наушниками.png"
+    },
+    "channels/neon-frequency/banner.jpg": {
+      "kind": "banners",
+      "bytes": 234323,
+      "sha256": "fe6ec6bb739f21302fa68021b945571412cc0ed431f820fe451dbf67794ccaa0",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/Неоновая синтвейв-визуализация музыки.png"
+    },
+    "videos/automatonism-05/source.mp4": {
+      "kind": "video",
+      "bytes": 5872239,
+      "sha256": "4511c7f54b099f97b372915127114e8044b9d5dc09dde950b168cc9f8e775971",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/neon-frequency/automatonism-05.mp4"
+    },
+    "videos/automatonism-05/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 64367,
+      "sha256": "858fa0bf612a4cf3d8fcf04e8f73915444d2e948eb98b047c0bc37a6883d49a3",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_22_53.webp"
+    },
+    "videos/automatonism-01/source.mp4": {
+      "kind": "video",
+      "bytes": 7143182,
+      "sha256": "9abd6cf34649f1f37a0e340eaf10da7d7cfd27b2d7269c961caa388d030ac545",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/neon-frequency/automatonism-01.mp4"
+    },
+    "videos/automatonism-01/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 62167,
+      "sha256": "fff9534f3e834a4561f3769e4ea4682763ca763787eaa7d7c4dda28848dac678",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_22_48.webp"
+    },
+    "videos/visual-music/source.mp4": {
+      "kind": "video",
+      "bytes": 5677638,
+      "sha256": "cd54940d3884209e49f13961b85efdf0207d5deea87d393f7984556e6a623122",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/neon-frequency/visual-music.mp4"
+    },
+    "videos/visual-music/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 52335,
+      "sha256": "6ed4cd9f64728bab47d3679f285c87f38aa2a00d32c54efa1c7dfe52ee393615",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_22_58.webp"
+    },
+    "channels/prostaya-nauka/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 45252,
+      "sha256": "9e02d1299cfbf00058a466e1e2fe2eb1d886a064008f6211879707f7fde2b6e4",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/Глянцевый атом с каплей воды.png"
+    },
+    "channels/prostaya-nauka/banner.jpg": {
+      "kind": "banners",
+      "bytes": 390471,
+      "sha256": "ec25a7c85d291c53b604e82c9bf93b66ad3fa488e4a5efdfcd6aa9925cd0910b",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/Простая наука_ сложное понятным языком.png"
+    },
+    "videos/lenz/source.mp4": {
+      "kind": "video",
+      "bytes": 2450220,
+      "sha256": "d29824dbfe06919cbef49bc8bf104d5e418511da0d1872ac58bf656edbc3ebe2",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/prostaya-nauka/lenz.mp4"
+    },
+    "videos/lenz/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 104293,
+      "sha256": "3258fb7a9455a2d751abe8954158b51d69ec5c0be94b71a224d75053f3e71755",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_24_36.png"
+    },
+    "videos/double-pendulums/source.mp4": {
+      "kind": "video",
+      "bytes": 1127436,
+      "sha256": "3974ee02eebdd4f0c6de67aa794a073cfd42e1794018b1f0ba9146e99bd7c263",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/prostaya-nauka/double-pendulums.mp4"
+    },
+    "videos/double-pendulums/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 84832,
+      "sha256": "37c3c20083e4c75c36f212015effd1f1285e487314954efedaa3a1d95ff8aa84",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_24_17.png"
+    },
+    "videos/chladni/source.mp4": {
+      "kind": "video",
+      "bytes": 4742532,
+      "sha256": "2374a8880c19beae16f68b9905f93dd79f7188d3e329f6815180224f69d5526f",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/prostaya-nauka/chladni.mp4"
+    },
+    "videos/chladni/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 104042,
+      "sha256": "497424f4554430cda967839bb29fe00f99d4a780905b8a2b3caec3289ce33c74",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_24_41.png"
+    },
+    "channels/respawn/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 40701,
+      "sha256": "65419822a13e05eeb15327477b4e97d3f730d50c58df3bc6bc7ba0efee23d892",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/Gamer_avatar.png"
+    },
+    "channels/respawn/banner.jpg": {
+      "kind": "banners",
+      "bytes": 265115,
+      "sha256": "0deb92f5c0ac25155a8e9803cdbb1c8f541400db933c221dad8979c8c68f04a7",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/Киберпанк-уголок_ возвращение в игру.png"
+    },
+    "videos/nodecore-fire/source.mp4": {
+      "kind": "video",
+      "bytes": 2224758,
+      "sha256": "02a07ef2a3ca11a2dabff27660db45d5497232006677bb4e58bce5e69c9300f9",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/respawn/nodecore-fire.mp4"
+    },
+    "videos/nodecore-fire/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 112408,
+      "sha256": "eb4491b00286c8550292bd749b68973bb6acb688fc349cb1745b44f552bc73c8",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_23_40.webp"
+    },
+    "videos/nodecore-wood/source.mp4": {
+      "kind": "video",
+      "bytes": 4136137,
+      "sha256": "4e87c4b9fec8f2c20fc76a13666db4736925bced438e034524dbb5ad175909b1",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/respawn/nodecore-wood.mp4"
+    },
+    "videos/nodecore-wood/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 122884,
+      "sha256": "e1f9238ed7bf18d1884fc932a251709e4a7cc867d71c03bd002bd5cf11944555",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_23_44.webp"
+    },
+    "videos/minetest-lava/source.mp4": {
+      "kind": "video",
+      "bytes": 1474530,
+      "sha256": "530b2c3e28dc4a612711a2aa12cde64b74bf798b76b45ebeb2fe2c3273d5a66e",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/respawn/minetest-lava.mp4"
+    },
+    "videos/minetest-lava/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 113611,
+      "sha256": "8ff6c84f79490ee776f1b73b3d2f10782600b00343ddaa6ce6ee4a35a01e58c5",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_23_50.webp"
+    },
+    "channels/code-coffee/avatar.jpg": {
+      "kind": "avatars",
+      "bytes": 51551,
+      "sha256": "e87d680cb3a1b207cd512f34238829478ccdfe69faa0db25fc3fb5a23e7e01f6",
+      "evidence": "licenses/artwork.md",
+      "original": "avatars/b30dfaac-1d54-4891-90ca-cc1f585dc82e.png"
+    },
+    "channels/code-coffee/banner.jpg": {
+      "kind": "banners",
+      "bytes": 281601,
+      "sha256": "9f9b6d962622e4d7142d6652646f0f692cf0205a933263da36f13524853469e4",
+      "evidence": "licenses/artwork.md",
+      "original": "banners/Код и кофе_ уютный вечерний воркспейс.png"
+    },
+    "videos/git-ignore/source.mp4": {
+      "kind": "video",
+      "bytes": 327669,
+      "sha256": "a065f0a0843e0c608ef81538beb0a0381b38853b2b662085e870825be4d961fc",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/code-coffee/git-ignore.mp4"
+    },
+    "videos/git-ignore/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 95173,
+      "sha256": "09201d489438adafb72654ea175902f13108ed03e57d9ba7d10c62a0752fc36d",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_24.png"
+    },
+    "videos/devtools/source.mp4": {
+      "kind": "video",
+      "bytes": 418837,
+      "sha256": "c3d7b9411e4f1686032591bb1409a8df72fdbabf63b8b106e51f9252c086ecad",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/code-coffee/devtools.mp4"
+    },
+    "videos/devtools/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 98526,
+      "sha256": "9efc76c24479608e0eb4ba3cd91f5be5c72770255af21dc3dbcaf3622d408150",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_15.png"
+    },
+    "videos/js-functions/source.mp4": {
+      "kind": "video",
+      "bytes": 937734,
+      "sha256": "b4e03751b51fa27384c0a95bfd903bf1f7228b46853959ba132d232820bead69",
+      "evidence": "licenses/SOURCES.md",
+      "original": "videos/code-coffee/js-functions.mp4"
+    },
+    "videos/js-functions/thumbnail.jpg": {
+      "kind": "thumbnails",
+      "bytes": 97977,
+      "sha256": "49de7502e7c2d1e3a7c1c343af58f589e2ee392ab1d583c8ce71d089daff49b3",
+      "evidence": "licenses/artwork.md",
+      "original": "thumbnails/Изображение ChatGPT 5 дек. 2026 г., 12_25_19.png"
+    },
+    "licenses/SOURCES.md": {
+      "kind": "evidence",
+      "bytes": 11565,
+      "sha256": "1991d7cf20092ab25626a784a0753e3df9eb2a9e70beb619d3b30b942668eff8",
+      "evidence": null,
+      "original": "SOURCES.md"
+    },
+    "licenses/artwork.md": {
+      "kind": "evidence",
+      "bytes": 937,
+      "sha256": "4ae0bbb8bbdfb7c52c20e2742a8265fc3bbd0bb62c3c87f871310d2433c733f2",
+      "evidence": null,
+      "original": "artwork.md"
+    },
+    "licenses/ffprobe.json": {
+      "kind": "evidence",
+      "bytes": 159390,
+      "sha256": "8d842eeba592177a2221959887af8c80472e452397d5a7bdabac6f72812d1147",
+      "evidence": null,
+      "original": "ffprobe.json"
+    },
+    "licenses/original-manifest.json": {
+      "kind": "evidence",
+      "bytes": 34045,
+      "sha256": "2a311964ce9662f57468b73fb9780481a7b0667afe5ff482e0ef950cbab2ec78",
+      "evidence": null,
+      "original": "original-manifest.json"
+    }
+  }
+}

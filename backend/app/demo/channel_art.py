@@ -1,5 +1,6 @@
 """Publish original synthetic channel artwork through the normal image service."""
 
+from collections.abc import Callable, Iterable
 from io import BytesIO
 from math import cos, sin, tau
 
@@ -53,7 +54,14 @@ def channel_art(key: str, kind: ImageKind) -> BytesIO:
 def seed_channel_art(
     engine: Engine, storage: ImageStorage, manifest: DemoManifest, usernames: dict[str, str],
 ) -> None:
-    for key in CHANNELS:
+    publish_channel_art(engine, storage, manifest, usernames, CHANNELS, channel_art)
+
+
+def publish_channel_art(
+    engine: Engine, storage: ImageStorage, manifest: DemoManifest, usernames: dict[str, str],
+    slots: Iterable[str], image: Callable[[str, ImageKind], BytesIO], *, expected: str = "PNG",
+) -> None:
+    for key in slots:
         owner = manifest.accounts[key]
         for kind in ("avatar", "banner"):
             with engine.connect() as connection:
@@ -61,8 +69,8 @@ def seed_channel_art(
             if slot.token is not None:
                 continue
             try:
-                with channel_art(key, kind) as source:
-                    replace_image(engine, storage, owner, usernames[key], kind, slot, source, "PNG")
+                with image(key, kind) as source:
+                    replace_image(engine, storage, owner, usernames[key], kind, slot, source, expected)
             except ImageConflict:
                 with engine.connect() as connection:
                     if read_slot(connection, owner, kind).token is not None:

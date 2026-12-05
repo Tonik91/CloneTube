@@ -78,6 +78,8 @@ def open_installation(
         SELECT manifest_id, completed_version FROM clonetube_demo.installation WHERE singleton
     """)).mappings().one_or_none()
     manifest = read_manifest(descriptor)
+    if manifest is not None and manifest.catalogue_sha256 is not None:
+        raise DemoError("Укажите тот же медиапакет, который использован для этой установки.")
     identities = {account.key: account.id for account in accounts}
     wants_expansion = identities.keys() == EXPANDED_ACCOUNTS
     wanted_social = SOCIAL_KEYS | EXPANSION_SOCIAL_KEYS if wants_expansion else SOCIAL_KEYS

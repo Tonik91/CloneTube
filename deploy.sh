@@ -39,6 +39,17 @@ case $profile in
     *) die 'Invalid CLONETUBE_PROFILE' ;;
 esac
 export CLONETUBE_PROFILE=$profile CLONETUBE_DEMO_LAN_IP
+demo_content_args=()
+demo_content_mount=()
+if [[ -n ${CLONETUBE_DEMO_CONTENT:-} ]]; then
+    [[ $profile == demo && -d $CLONETUBE_DEMO_CONTENT && ! -L $CLONETUBE_DEMO_CONTENT ]] ||
+        die 'CLONETUBE_DEMO_CONTENT must name a local directory in the demo profile'
+    demo_content=$(realpath -- "$CLONETUBE_DEMO_CONTENT")
+    [[ $demo_content != *:* && -f $demo_content/manifest.json && -f $demo_content/SHA256SUMS ]] ||
+        die 'CLONETUBE_DEMO_CONTENT must contain manifest.json and SHA256SUMS'
+    demo_content_mount=(--volume "$demo_content:/run/clonetube-demo-content:ro")
+    demo_content_args=(--content-dir /run/clonetube-demo-content)
+fi
 
 if (( EUID == 0 )); then
     default_state=/var/lib/youtube-clone
@@ -631,8 +642,8 @@ if [[ $profile == demo ]]; then
         die 'Restore the owner-only demo content directory'
     printf 'CloneTube: preparing demo content and waiting for READY videos\n'
     if ! "${compose[@]}" "${compose_run[@]}" --rm --no-deps -T --user "$demo_uid:$CLONETUBE_SECRET_GID" \
-        --volume "$demo_state:/run/clonetube-demo" api \
-        python -m app.commands.demo --profile demo --state-dir /run/clonetube-demo - <"$seed_file"; then
+        --volume "$demo_state:/run/clonetube-demo" "${demo_content_mount[@]}" api \
+        python -m app.commands.demo --profile demo --state-dir /run/clonetube-demo "${demo_content_args[@]}" - <"$seed_file"; then
         die 'Demo content is not ready. Check the stage above and the worker/codec logs, then rerun ./deploy.sh.'
     fi
     if [[ $preview == true ]]; then

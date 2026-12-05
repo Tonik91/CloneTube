@@ -1,0 +1,943 @@
+{
+  "schemaVersion": 1,
+  "complete": true,
+  "expectedVideoCount": 36,
+  "channels": [
+    {
+      "id": "severny-marshrut",
+      "name": "Северный маршрут",
+      "videos": [
+        {
+          "id": "glanni",
+          "title": "Водопады Гланни",
+          "path": "videos/severny-marshrut/glanni.mp4",
+          "source": {
+            "author": "Alexander Grebenkov",
+            "url": "https://commons.wikimedia.org/wiki/File:Glanni_waterfalls_in_northern_Iceland.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "edit": {
+            "startSeconds": 0,
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original location sound, high-pass filter and fades"
+          },
+          "media": {
+            "durationSeconds": 11.0,
+            "audioCodec": "aac",
+            "width": 1280,
+            "height": 720,
+            "videoCodec": "h264",
+            "sizeBytes": 4537854
+          }
+        },
+        {
+          "id": "gullfoss",
+          "title": "Гюдльфосс",
+          "path": "videos/severny-marshrut/gullfoss.mp4",
+          "source": {
+            "author": "Alexander Grebenkov",
+            "url": "https://commons.wikimedia.org/wiki/File:Gullfoss_waterfall_in_Iceland.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "edit": {
+            "startSeconds": 3,
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original location sound, high-pass filter and fades"
+          },
+          "media": {
+            "durationSeconds": 15.0,
+            "audioCodec": "aac",
+            "width": 1920,
+            "height": 1080,
+            "videoCodec": "h264",
+            "sizeBytes": 8056815
+          }
+        },
+        {
+          "id": "dettifoss",
+          "title": "Деттифосс",
+          "path": "videos/severny-marshrut/dettifoss.mp4",
+          "source": {
+            "author": "Jason Eppink",
+            "url": "https://commons.wikimedia.org/wiki/File:Dettifoss_waterfall_in_Vatnajokull_National_Park,_Iceland.webm",
+            "license": "CC BY 2.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+          },
+          "edit": {
+            "startSeconds": 3,
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original location sound, high-pass filter and fades"
+          },
+          "media": {
+            "durationSeconds": 15.015,
+            "audioCodec": "aac",
+            "width": 1280,
+            "height": 720,
+            "videoCodec": "h264",
+            "sizeBytes": 8036029
+          }
+        }
+      ]
+    },
+    {
+      "id": "beyond-roads",
+      "videos": [
+        {
+          "id": "buelenhorn",
+          "title": "Бюэленхорн с воздуха",
+          "path": "videos/beyond-roads/buelenhorn.mp4",
+          "source": {
+            "author": "Capricorn4049",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+            "url": "https://commons.wikimedia.org/wiki/File:B%C3%BCelenhorn_(Monstein),_aerial_video.webm"
+          },
+          "edit": {
+            "startSeconds": 10,
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original source track with fades"
+          },
+          "media": {
+            "durationSeconds": 14.014,
+            "width": 1920,
+            "height": 1080,
+            "videoCodec": "h264",
+            "sizeBytes": 7353641,
+            "audioCodec": "aac"
+          }
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 13.0,
+            "sizeBytes": 1465170
+          },
+          "source": {
+            "author": "Quahadi",
+            "url": "https://commons.wikimedia.org/wiki/File:Flight_over_Alps_114129_1.webm",
+            "license": "CC BY-SA 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+          },
+          "path": "videos/beyond-roads/flight-alps.mp4",
+          "id": "flight-alps",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 6.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Над Альпами"
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 13.0,
+            "sizeBytes": 7097487
+          },
+          "source": {
+            "author": "Capricorn4049",
+            "url": "https://commons.wikimedia.org/wiki/File:Burgruine_Marmels%2C_aerial_video.webm",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          "path": "videos/beyond-roads/marmels.mp4",
+          "id": "marmels",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 22.0,
+            "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0); replaces silent source track"
+          },
+          "title": "Руины Мармельс с воздуха"
+        }
+      ],
+      "name": "Beyond Roads"
+    },
+    {
+      "id": "silicon-lab",
+      "videos": [
+        {
+          "id": "baxter",
+          "title": "Робот Baxter сортирует предметы",
+          "path": "videos/silicon-lab/baxter.mp4",
+          "source": {
+            "author": "Muhannad Alomari, David C. Hogg, Anthony G. Cohn",
+            "license": "CC BY 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+            "url": "https://commons.wikimedia.org/wiki/File:Baxter_full.webm"
+          },
+          "edit": {
+            "startSeconds": 34,
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original source track with fades"
+          },
+          "media": {
+            "durationSeconds": 14.0,
+            "width": 1280,
+            "height": 720,
+            "videoCodec": "h264",
+            "sizeBytes": 3079418,
+            "audioCodec": "aac"
+          }
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 12.0,
+            "sizeBytes": 6604745
+          },
+          "source": {
+            "author": "Kofani1997",
+            "url": "https://commons.wikimedia.org/wiki/File:Soldering_method_on_wires.webm",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          "path": "videos/silicon-lab/solder-wire.mp4",
+          "id": "solder-wire",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 5.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Пайка проводов крупным планом"
+        },
+        {
+          "id": "robotic-arm",
+          "title": "Роботизированная рука на гидравлике",
+          "path": "videos/silicon-lab/robotic-arm.mp4",
+          "source": {
+            "author": "Giacomo Alessandroni",
+            "url": "https://commons.wikimedia.org/wiki/File:Robotic_Arm_with_Cardboard_and_Syringes.webm",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "sizeBytes": 1325453,
+            "durationSeconds": 13.0
+          },
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original source audio; edge fades",
+            "startSeconds": 7.0
+          }
+        }
+      ],
+      "name": "Silicon Lab"
+    },
+    {
+      "id": "orbital",
+      "videos": [
+        {
+          "id": "artemis-i",
+          "title": "Ночной старт Artemis I",
+          "path": "videos/orbital/artemis-i.mp4",
+          "source": {
+            "author": "NASA Marshall Space Flight Center",
+            "license": "Public domain (NASA, United States)",
+            "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+            "url": "https://commons.wikimedia.org/wiki/File:Artemis_I_Launch_from_NASA_Causeway_(Slo_Mo)_(GX010506).webm"
+          },
+          "edit": {
+            "startSeconds": 38,
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original source track with fades"
+          },
+          "media": {
+            "durationSeconds": 20.02,
+            "width": 1920,
+            "height": 1080,
+            "videoCodec": "h264",
+            "sizeBytes": 8343482,
+            "audioCodec": "aac"
+          }
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 13.0,
+            "sizeBytes": 3027350
+          },
+          "source": {
+            "author": "NASA Scientific Visualization Studio / Marit Jentoft-Nilsen",
+            "url": "https://commons.wikimedia.org/wiki/File:Aurora_Australis_as_seen_from_ISS_(SVS31281_-_1080p25).webm",
+            "license": "Public domain (NASA, United States)",
+            "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+          },
+          "path": "videos/orbital/aurora-iss.mp4",
+          "id": "aurora-iss",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 8.0,
+            "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0)"
+          },
+          "title": "Южное сияние с МКС"
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 11.007667,
+            "sizeBytes": 2654716
+          },
+          "source": {
+            "author": "NASA",
+            "url": "https://commons.wikimedia.org/wiki/File:Earth-solar-array-timelapse.webm",
+            "license": "Public domain (NASA, United States)",
+            "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+          },
+          "path": "videos/orbital/solar-array.mp4",
+          "id": "solar-array",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 0.0,
+            "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0); replaces silent source track"
+          },
+          "title": "Земля за солнечными панелями МКС"
+        }
+      ],
+      "name": "Orbital"
+    },
+    {
+      "id": "critical-roll",
+      "name": "Critical Roll",
+      "videos": [
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 12.0,
+            "sizeBytes": 685599
+          },
+          "source": {
+            "author": "Airear",
+            "url": "https://commons.wikimedia.org/wiki/File:8-sided_dice_being_rolled.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "path": "videos/critical-roll/d8.mp4",
+          "id": "d8",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 4.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Бросок восьмигранника"
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 10.034522,
+            "sizeBytes": 5294751
+          },
+          "source": {
+            "author": "Nesnad",
+            "url": "https://commons.wikimedia.org/wiki/File:Dice-rolling-slowmotion-2018-9.webm",
+            "license": "CC BY 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+          },
+          "path": "videos/critical-roll/dice-slow.mp4",
+          "id": "dice-slow",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 0.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Бросок костей в замедлении"
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 13.0,
+            "sizeBytes": 1329580
+          },
+          "source": {
+            "author": "Rhetos",
+            "url": "https://commons.wikimedia.org/wiki/File:Calvins_W%C3%BCrfel.webm",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          "path": "videos/critical-roll/calvin-dice.mp4",
+          "id": "calvin-dice",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 34.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Кубики Кальвина"
+        }
+      ]
+    },
+    {
+      "id": "slow-living",
+      "name": "Slow Living",
+      "videos": [
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 14.983855,
+            "sizeBytes": 3824364
+          },
+          "source": {
+            "author": "Scott Schiller",
+            "url": "https://commons.wikimedia.org/wiki/File:Sunday_Morning_Espresso_Routine_-_Grind_%2B_distribute_%2B_tamp_%2B_extraction_(15-Second_Abridged_Version).webm",
+            "license": "CC BY 2.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+          },
+          "path": "videos/slow-living/espresso.mp4",
+          "id": "espresso",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 0.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Утренний эспрессо"
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 14.0,
+            "sizeBytes": 1136674
+          },
+          "source": {
+            "author": "Shokuiku Cuisine",
+            "url": "https://commons.wikimedia.org/wiki/File:Brewing_Coffee_with_Moka_Alessi_and_Peugeot_Bresil_Mill_-_ASMR_Coffee_Making.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "path": "videos/slow-living/moka.mp4",
+          "id": "moka",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 182.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Кофе в гейзерной кофеварке"
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 13.0,
+            "sizeBytes": 3618118
+          },
+          "source": {
+            "author": "Minja Klarić",
+            "url": "https://commons.wikimedia.org/wiki/File:Fire_burning_in_a_fireplace_in_bosnia_and_herzegovina_(2026)-bs.webm",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          "path": "videos/slow-living/hearth.mp4",
+          "id": "hearth",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 6.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Огонь в камине"
+        }
+      ]
+    },
+    {
+      "id": "vkus-momenta",
+      "name": "Вкус момента",
+      "videos": [
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 14.0,
+            "sizeBytes": 7124864
+          },
+          "source": {
+            "author": "Benoît Prieur",
+            "url": "https://commons.wikimedia.org/wiki/File:Vid%C3%A9o_de_wok_(Sunsep%2C_Beynost).webm",
+            "license": "CC0 1.0",
+            "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          "path": "videos/vkus-momenta/wok.mp4",
+          "id": "wok",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 1.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "На сильном огне"
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 12.980001,
+            "sizeBytes": 4783654
+          },
+          "source": {
+            "author": "Phan Rodighiero",
+            "url": "https://commons.wikimedia.org/wiki/File:Thai_Basil_Squid_Stir_Fry_with_Fried_Egg_-_Bangkok_Street_Food_2016.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "path": "videos/vkus-momenta/basil-squid.mp4",
+          "id": "basil-squid",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 57.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Кальмар с базиликом по-тайски"
+        },
+        {
+          "id": "wok-restaurant",
+          "title": "Работа повара у вока",
+          "path": "videos/vkus-momenta/wok-restaurant.mp4",
+          "source": {
+            "author": "Benoît Prieur",
+            "url": "https://commons.wikimedia.org/wiki/File:Cuisine_au_wok_au_Sun_Sep_(Beynost).webm",
+            "license": "CC0 1.0",
+            "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "sizeBytes": 7081448,
+            "durationSeconds": 13.0
+          },
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original source audio; edge fades",
+            "startSeconds": 6.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "kadr",
+      "name": "Кадр",
+      "videos": [
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 11.976438,
+            "sizeBytes": 1521927
+          },
+          "source": {
+            "author": "Gabby K",
+            "url": "https://commons.wikimedia.org/wiki/File:Modelado_de_cer%C3%A1mica_en_torno.webm",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          "path": "videos/kadr/pottery.mp4",
+          "id": "pottery",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 0.0,
+            "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0); replaces silent source track"
+          },
+          "title": "Форма на гончарном круге"
+        },
+        {
+          "id": "owl-princess",
+          "title": "Цифровая иллюстрация Owl Princess",
+          "path": "videos/kadr/owl-princess.mp4",
+          "source": {
+            "author": "David Revoy",
+            "url": "https://commons.wikimedia.org/wiki/File:Owl_Princess_timelapse_David_Revoy.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "sizeBytes": 657812,
+            "durationSeconds": 14.0
+          },
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original source audio; edge fades",
+            "startSeconds": 394.0
+          }
+        },
+        {
+          "edit": {
+            "startSeconds": 0.0,
+            "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0); replaces silent source track",
+            "video": "Excerpt, scaling and transcoding"
+          },
+          "media": {
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "sizeBytes": 1991530,
+            "height": 720,
+            "width": 1280,
+            "durationSeconds": 13.012
+          },
+          "source": {
+            "author": "Giles Laurent",
+            "url": "https://commons.wikimedia.org/wiki/File:045_Wildlife_photographer_in_camouflage_clothing_taking_pictures_Video_by_Giles_Laurent.webm",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          "id": "wildlife-photographer",
+          "title": "Фотоохота из укрытия",
+          "path": "videos/kadr/wildlife-photographer.mp4"
+        }
+      ]
+    },
+    {
+      "id": "neon-frequency",
+      "name": "Neon Frequency",
+      "videos": [
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 14.0,
+            "sizeBytes": 5872239
+          },
+          "source": {
+            "author": "Koffermejia",
+            "url": "https://commons.wikimedia.org/wiki/File:Ejercicios_taller_automatonism_05.webm",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          "path": "videos/neon-frequency/automatonism-05.mp4",
+          "id": "automatonism-05",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 3.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Модульный синтез Automatonism"
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 14.0,
+            "sizeBytes": 7143182
+          },
+          "source": {
+            "author": "Koffermejia",
+            "url": "https://commons.wikimedia.org/wiki/File:Ejercicios_taller_automatonism_01.webm",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          "path": "videos/neon-frequency/automatonism-01.mp4",
+          "id": "automatonism-01",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 7.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Патч в Automatonism"
+        },
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 14.0,
+            "sizeBytes": 5677638
+          },
+          "source": {
+            "author": "Alx. Morozov",
+            "url": "https://commons.wikimedia.org/wiki/File:Visual_music_in_motion_M1234.webm",
+            "license": "CC BY 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+          },
+          "path": "videos/neon-frequency/visual-music.mp4",
+          "id": "visual-music",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 12.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Визуальная музыка M1234"
+        }
+      ]
+    },
+    {
+      "id": "prostaya-nauka",
+      "name": "Простая наука",
+      "videos": [
+        {
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "durationSeconds": 14.0,
+            "sizeBytes": 2450220
+          },
+          "source": {
+            "author": "Bs Hons Chemistry",
+            "url": "https://commons.wikimedia.org/wiki/File:Science_Amazing_Experiment_Lenz_Law.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "path": "videos/prostaya-nauka/lenz.mp4",
+          "id": "lenz",
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "startSeconds": 44.0,
+            "audio": "Original source audio; edge fades"
+          },
+          "title": "Закон Ленца в опыте"
+        },
+        {
+          "id": "double-pendulums",
+          "title": "Три двойных маятника",
+          "path": "videos/prostaya-nauka/double-pendulums.mp4",
+          "source": {
+            "author": "Zvika",
+            "url": "https://commons.wikimedia.org/wiki/File:3-double-pendulums.webm",
+            "license": "CC0 1.0",
+            "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "sizeBytes": 1127436,
+            "durationSeconds": 14.0
+          },
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0)",
+            "startSeconds": 9.0
+          }
+        },
+        {
+          "id": "chladni",
+          "title": "Узоры на пластине Хладни",
+          "path": "videos/prostaya-nauka/chladni.mp4",
+          "source": {
+            "author": "Estes Objethos Atelier / Rodrigo Tetsuo Argenton",
+            "url": "https://commons.wikimedia.org/wiki/File:Prato_de_Chladni_04.webm",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "sizeBytes": 4742532,
+            "durationSeconds": 14.0
+          },
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original source audio; edge fades",
+            "startSeconds": 6.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "respawn",
+      "name": "Respawn",
+      "videos": [
+        {
+          "id": "nodecore-fire",
+          "title": "Как разжечь огонь в NodeCore",
+          "path": "videos/respawn/nodecore-fire.mp4",
+          "source": {
+            "author": "Warr1024",
+            "url": "https://commons.wikimedia.org/wiki/File:NodeCore-_Fire_Basics.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "sizeBytes": 2224758,
+            "durationSeconds": 14.0
+          },
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original source audio; edge fades",
+            "startSeconds": 35.0
+          }
+        },
+        {
+          "id": "nodecore-wood",
+          "title": "Как добыть древесину в NodeCore",
+          "path": "videos/respawn/nodecore-wood.mp4",
+          "source": {
+            "author": "Warr1024",
+            "url": "https://commons.wikimedia.org/wiki/File:NodeCore-_Wood_Tech.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "media": {
+            "width": 1280,
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "height": 720,
+            "sizeBytes": 4136137,
+            "durationSeconds": 14.0
+          },
+          "edit": {
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original source audio; edge fades",
+            "startSeconds": 42.0
+          }
+        },
+        {
+          "edit": {
+            "startSeconds": 0.0,
+            "audio": "Original synthesized ambient bed (CloneTube demo; CC0 1.0); replaces silent source track",
+            "video": "Excerpt, scaling and transcoding"
+          },
+          "media": {
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "sizeBytes": 1474530,
+            "height": 720,
+            "width": 1280,
+            "durationSeconds": 15.0005
+          },
+          "source": {
+            "author": "PantheraLeo1359531 (video); Perttu Ahola and the Minetest Team (game)",
+            "url": "https://commons.wikimedia.org/wiki/File:Devtest_Minetest_5.6.1_Lava_block_2023.01.04_-_20.29.08.02.webm",
+            "license": "CC BY-SA 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+          },
+          "id": "minetest-lava",
+          "title": "Как растекается лава в Minetest",
+          "path": "videos/respawn/minetest-lava.mp4"
+        }
+      ]
+    },
+    {
+      "id": "code-coffee",
+      "name": "Code & Coffee",
+      "videos": [
+        {
+          "path": "videos/code-coffee/git-ignore.mp4",
+          "source": {
+            "author": "GitHub",
+            "url": "https://commons.wikimedia.org/wiki/File:Git_Foundations_-_Ignore.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "media": {
+            "width": 1280,
+            "durationSeconds": 14.0,
+            "audioCodec": "aac",
+            "videoCodec": "h264",
+            "height": 720,
+            "sizeBytes": 327669
+          },
+          "edit": {
+            "startSeconds": 53.0,
+            "video": "Excerpt, scaling and transcoding",
+            "audio": "Original source audio; edge fades"
+          },
+          "id": "git-ignore",
+          "title": "Что исключить из Git"
+        },
+        {
+          "edit": {
+            "startSeconds": 103.0,
+            "audio": "Original source audio; edge fades",
+            "video": "Excerpt, scaling and transcoding"
+          },
+          "media": {
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "sizeBytes": 418837,
+            "height": 720,
+            "width": 1280,
+            "durationSeconds": 14.0
+          },
+          "source": {
+            "author": "Google Chrome Developers",
+            "url": "https://commons.wikimedia.org/wiki/File:Debugging_JavaScript_Chrome_DevTools_101.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "id": "devtools",
+          "title": "Отладка JavaScript в Chrome DevTools",
+          "path": "videos/code-coffee/devtools.mp4"
+        },
+        {
+          "edit": {
+            "startSeconds": 75.0,
+            "audio": "Original source audio; edge fades",
+            "video": "Excerpt, scaling and transcoding"
+          },
+          "media": {
+            "videoCodec": "h264",
+            "audioCodec": "aac",
+            "sizeBytes": 937734,
+            "height": 720,
+            "width": 1280,
+            "durationSeconds": 14.0
+          },
+          "source": {
+            "author": "Kevin Powell",
+            "url": "https://commons.wikimedia.org/wiki/File:The_different_types_of_JavaScript_functions_explained.webm",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+          },
+          "id": "js-functions",
+          "title": "Функции JavaScript",
+          "path": "videos/code-coffee/js-functions.mp4"
+        }
+      ]
+    }
+  ]
+}

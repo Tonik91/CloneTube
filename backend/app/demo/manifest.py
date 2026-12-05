@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 from typing import Literal
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.commands.bootstrap import AUTHOR_SLOTS, DEMO_ROLES
 from app.demo.catalog import CLIPS, LEGACY_CLIPS, NEW_CLIPS
@@ -18,7 +18,7 @@ from app.demo.catalog import CLIPS, LEGACY_CLIPS, NEW_CLIPS
 MANIFEST_NAME = "manifest.json"
 DIRECTORY_MODE = 0o700
 FILE_MODE = 0o600
-MAX_MANIFEST_BYTES = 16_384
+MAX_MANIFEST_BYTES = 32_768
 LEGACY_ACCOUNTS = frozenset(DEMO_ROLES)
 EXPANDED_ACCOUNTS = LEGACY_ACCOUNTS.union(AUTHOR_SLOTS)
 
@@ -42,13 +42,19 @@ class DemoManifest(BaseModel):
     accounts: dict[str, UUID]
     videos: dict[str, VideoSlot]
     social: dict[str, UUID]
+    catalogue_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
     @model_validator(mode="after")
     def check_slots(self):
         clips = CLIPS if self.version == 2 else LEGACY_CLIPS
         account_keys = EXPANDED_ACCOUNTS if self.version == 2 else LEGACY_ACCOUNTS
-        if self.videos.keys() != {clip.key for clip in clips} or self.accounts.keys() != account_keys:
-            raise ValueError("Invalid demo video slots")
+        if self.accounts.keys() != account_keys:
+            raise ValueError("Invalid demo account slots")
+        if self.catalogue_sha256 is None:
+            if self.videos.keys() != {clip.key for clip in clips}:
+                raise ValueError("Invalid demo video slots")
+        elif self.version != 2 or len(self.videos) != 36:
+            raise ValueError("Invalid packaged demo video slots")
         all_ids = [self.id, *self.accounts.values(), *self.social.values()]
         for slot in self.videos.values():
             all_ids.append(slot.id)
@@ -116,7 +122,7 @@ def write_manifest(directory: Path, descriptor: int, manifest: DemoManifest) -> 
     try:
         with NamedTemporaryFile(dir=directory, prefix=".new.", delete=False) as stream:
             temporary = Path(stream.name).name
-            stream.write((manifest.model_dump_json() + "\n").encode())
+            stream.write((manifest.model_dump_json(exclude_defaults=False, exclude={"catalogue_sha256"} if manifest.catalogue_sha256 is None else None) + "\n").encode())
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, MANIFEST_NAME, src_dir_fd=descriptor, dst_dir_fd=descriptor)

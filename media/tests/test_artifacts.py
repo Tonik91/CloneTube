@@ -160,6 +160,7 @@ def test_worker_checks_each_uploaded_object_before_setting_ready(tmp_path, monke
     published = []
     monkeypatch.setattr(worker.queue, "source_size", lambda *_: len(b"synthetic original"))
     monkeypatch.setattr(worker, "transcode", lambda *_: package(tmp_path / str(claim.token) / "output"))
+    monkeypatch.setattr(worker, "apply_demo_thumbnail", lambda *_: True)
     capacity = SimpleNamespace(f_bavail=2 * 1024**3 // 4096, f_frsize=4096)
     monkeypatch.setattr(worker.os, "statvfs", lambda _: capacity)
 

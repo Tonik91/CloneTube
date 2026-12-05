@@ -31,6 +31,7 @@ from app.media.artifacts import (
     inspect_artifacts,
     read_artifact,
 )
+from app.media.demo_thumbnail import apply_demo_thumbnail
 from app.media.source import MAX_SOURCE_BYTES
 from app.media.storage import ObjectMetadata, Readable
 from app.media.upload_repository import source_key
@@ -355,6 +356,8 @@ def process_attempt(
         output_fd = os.open("output", DIRECTORY_FLAGS, dir_fd=attempt_fd)
         try:
             lease.stage = "validate_artifacts"
+            if not apply_demo_thumbnail(engine, claim.video_id, path / "input", output_fd):
+                raise MediaFailure("PROCESSING_ERROR")
             result = inspect_artifacts(output_fd)
             lease.stage = "upload_artifacts"
             prefix = f"attempts/{claim.video_id}/{claim.token}"
