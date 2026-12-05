@@ -5,10 +5,21 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/loop-geometry.sh"
 
 die() { printf 'Desktop scratch: %s\n' "$*" >&2; exit 1; }
 (( EUID == 0 )) || die 'Requires sudo'
-[[ $# == 2 && ( $1 == up || $1 == down || $1 == purge-preview ) && $2 =~ ^[a-f0-9]{64}$ ]] ||
-    die 'Expected up/down/purge-preview and an installation state hash'
-
-action=$1
+[[ ${2:-} =~ ^[a-f0-9]{64}$ ]] || die 'Expected an installation state hash'
+action=${1:-}
+installation_state=
+case $action in
+    up|down) [[ $# == 2 ]] || die 'Expected up/down and an installation state hash' ;;
+    purge-preview)
+        [[ $# == 3 && $3 == /* && $3 == "$(realpath -m -- "$3")" ]] || die 'Expected the canonical preview state path'
+        installation_state=$3
+        [[ ${installation_state##*/} == youtube-clone-preview ||
+           ${installation_state##*/} == youtube-clone-preview-lifecycle-qa ]] || die 'Invalid preview state directory name'
+        installation_hash=$(printf '%s' "$installation_state" | sha256sum)
+        [[ ${installation_hash%% *} == "$2" ]] || die 'Preview state hash does not match the scratch pair'
+        ;;
+    *) die 'Expected up, down or purge-preview' ;;
+esac
 base=/var/lib/youtube-clone-desktop-codec
 pair=$base/$2
 backing=$pair/scratch.ext4
@@ -22,13 +33,36 @@ private_directory() {
         die "Unexpected directory owner or mode: $1"
 }
 
-for dir in "$base" "$pair"; do
-    if [[ ! -e $dir && ! -L $dir ]]; then
-        if [[ $action != up ]]; then exit 0; fi
-        mkdir -m 0700 -- "$dir"
+release_state_binds() {
+    [[ -n $installation_state && -d $installation_state ]] || return 0
+    local entry listing
+    listing=$(mktemp)
+    if ! find -P "$installation_state" -xdev -print0 >"$listing"; then
+        rm -f -- "$listing"
+        return 1
     fi
-    private_directory "$dir" 0:0
-done
+    while IFS= read -r -d '' entry; do
+        if ! refresh_desktop_scratch_bind "$entry" >/dev/null; then
+            rm -f -- "$listing"
+            return 1
+        fi
+    done < "$listing"
+    rm -f -- "$listing"
+}
+
+if [[ ! -e $base && ! -L $base ]]; then
+    if [[ $action != up ]]; then release_state_binds; exit; fi
+    mkdir -p -m 0700 -- "$base"
+fi
+private_directory "$base" 0:0
+# Keep the enclosing root-owned directory locked when removing a scratch pair.
+exec {base_fd}<"$base"
+flock -x "$base_fd"
+if [[ ! -e $pair && ! -L $pair ]]; then
+    if [[ $action != up ]]; then release_state_binds; exit; fi
+    mkdir -m 0700 -- "$pair"
+fi
+private_directory "$pair" 0:0
 [[ ! -L $pair/lock && ( ! -e $pair/lock ||
     ( -f $pair/lock && $(stat -c '%u:%g %a %h' -- "$pair/lock") == '0:0 600 1' ) ) ]] ||
     die 'Invalid pair lock'
@@ -69,14 +103,42 @@ verify_mount() {
         $(<"$marker") == worker-1 ]] || die 'Invalid pair marker'
 }
 
+remove_pair() {
+    if [[ -e $scratch ]]; then
+        private_directory "$scratch" 0:0
+        rmdir -- "$scratch"
+    fi
+    refresh_desktop_scratch_bind "$scratch" >/dev/null || die 'Cannot release the preview scratch bind'
+    refresh_desktop_scratch_bind "$ipc" >/dev/null || die 'Cannot release the preview IPC bind'
+    release_state_binds || die 'Cannot release preview state binds'
+    if [[ -e $ipc ]]; then
+        if mountpoint -q -- "$ipc"; then die 'Unexpected IPC mount'; fi
+        rm -rf --one-file-system -- "$ipc"
+    fi
+    rm -f -- "$backing" "$pair/lock"
+    rmdir -- "$pair"
+}
+
 [[ ! -L $scratch && ! -L $ipc ]] || die 'Scratch and IPC may not be symlinks'
 if [[ -e $ipc ]]; then private_directory "$ipc" 65532:65532; fi
 if [[ ! -e $backing && ! -L $backing ]]; then
+    if [[ $action == purge-preview ]]; then
+        if mountpoint -q -- "$scratch"; then die 'Backing file missing for an active mount'; fi
+        remove_pair
+        exit
+    fi
     [[ ! -e $scratch ]] || die 'Backing file missing for existing scratch path'
     if [[ $action != up ]]; then exit 0; fi
     scratch_create
 fi
-verify_backing
+if [[ $action == purge-preview ]] && ! mountpoint -q -- "$scratch"; then
+    # Provisioning can have stopped before formatting. The root-owned,
+    # non-linked file in this pair can still be removed after checking loops.
+    [[ -f $backing && ! -L $backing && $(stat -c '%u:%g %a %h' -- "$backing") == '0:0 600 1' ]] ||
+        die 'Invalid backing file identity or permissions'
+else
+    verify_backing
+fi
 loop=$(losetup -j "$backing" -n -O NAME)
 if [[ -n $loop ]]; then verify_loop; fi
 
@@ -97,17 +159,16 @@ elif [[ $action == up ]]; then
 fi
 
 if [[ $action != up ]]; then
-    scratch_release
     if [[ $action == purge-preview ]]; then
-        if [[ -e $scratch ]]; then
-            private_directory "$scratch" 0:0
-            rmdir -- "$scratch"
+        if ! scratch_release; then
+            [[ -n $loop && $(loop_backing) == "$backing" &&
+               $(<"/sys/block/${loop##*/}/loop/autoclear") == 1 ]] || die 'Cannot release the preview loop'
+            release_preview_polkit_mount || die 'Cannot release the retained preview scratch mount'
+            scratch_release
         fi
-        if [[ -e $ipc ]]; then
-            if mountpoint -q -- "$ipc"; then die 'Unexpected IPC mount'; fi
-            rm -rf --one-file-system -- "$ipc"
-        fi
-        rm -- "$backing"
+        remove_pair
+    else
+        scratch_release
     fi
     exit
 fi

@@ -14,12 +14,18 @@ preview=false
 if [[ ${1:-} == --preview ]]; then
     preview=true
     shift
-    project=clonetube-preview
-    export CLONETUBE_PROFILE=demo CLONETUBE_PORT=18094 CLONETUBE_ORIGIN=http://localhost:18094
-    export CLONETUBE_DEMO_LAN_IP=
+    case ${CLONETUBE_PREVIEW_INSTANCE:-} in
+        '') preview_suffix=; preview_port=18094 ;;
+        lifecycle-qa) preview_suffix=-lifecycle-qa; preview_port=18095 ;;
+        *) die 'Invalid CLONETUBE_PREVIEW_INSTANCE' ;;
+    esac
+    project=clonetube-preview$preview_suffix
+    export CLONETUBE_PROFILE=demo CLONETUBE_PORT=$preview_port
+    export CLONETUBE_ORIGIN=http://localhost:$preview_port CLONETUBE_DEMO_LAN_IP=
 else
     project=${CLONETUBE_PROJECT_NAME:-clonetube}
-    [[ $project != clonetube-preview ]] || die 'Use ./deploy.sh --preview for the reserved preview project'
+    [[ $project != clonetube-preview && $project != clonetube-preview-lifecycle-qa ]] ||
+        die 'Use ./deploy.sh --preview for the reserved preview project'
 fi
 [[ $project =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die 'Invalid CLONETUBE_PROJECT_NAME'
 profile=${CLONETUBE_PROFILE:-demo}
@@ -45,7 +51,7 @@ if [[ $project == clonetube-dev ]]; then
     default_state=/var/lib/youtube-clone/dev
 fi
 if [[ $preview == true ]]; then
-    preview_state=${default_state}-preview
+    preview_state=${default_state}-preview$preview_suffix
     [[ ! -L $preview_state ]] || die 'Preview installation state may not be a symlink'
     CLONETUBE_STATE_DIR=$preview_state
 fi
@@ -196,50 +202,209 @@ validate_preview_data_volumes() {
 privileged=()
 if (( EUID != 0 )); then privileged=(sudo --); fi
 
-if [[ $preview == true && ( ${1:-} == --stop || ${1:-} == --purge ) ]]; then
-    [[ $# == 1 ]] || die 'Usage: ./deploy.sh --preview {--stop|--purge}'
-    [[ -d $CLONETUBE_STATE_DIR && $(stat -c '%u %a' -- "$CLONETUBE_STATE_DIR") == "$EUID 700" ]] ||
-        die 'Use the existing owner-only preview installation state'
-    lock_installation_state
-    validate_project_receipt
-    if [[ $1 == --stop ]]; then
-        validate_installation_volume
-        "${compose[@]}" stop
-    else
-        # The receipt binds the state to this project. Check actual ownership
-        # too before Compose removes any volume with a matching name.
-        volume_names=$(docker volume ls --format '{{.Name}}') || die 'Cannot list Docker volumes'
-        installation_found=false
-        if grep -Fxq "$installation_volume" <<<"$volume_names"; then
-            validate_installation_volume
-            validate_preview_data_volumes "$volume_names"
-            installation_found=true
-            "${compose[@]}" down --volumes
-            volume_names=$(docker volume ls --format '{{.Name}}') || die 'Cannot list Docker volumes'
-        fi
+inspect_preview_state() {
+    local dir=$1 uid=$EUID entry relative name spec
+    if [[ $dir == "$CLONETUBE_STATE_DIR/credentials/demo" ]] && (( EUID == 0 )); then uid=10001; fi
+    [[ -d $dir && ! -L $dir && $(stat -c '%u %a' -- "$dir") == "$uid 700" ]] ||
+        die "Invalid preview state directory: $dir"
+    if mountpoint -q -- "$dir"; then die "Unexpected preview state mount: $dir"; fi
 
-        # Compose may warn about resources in use and still exit successfully.
-        # Also check this on a retry after the marker has already been removed.
-        containers=$(docker ps -aq --filter "label=com.docker.compose.project=$project") ||
-            die 'Cannot list preview containers'
-        networks=$(docker network ls --quiet --filter "label=com.docker.compose.project=$project") ||
-            die 'Cannot list preview networks'
-        if [[ -n $containers || -n $networks ]] || grep -Fxq -e "$postgres_volume" -e "$minio_volume" <<<"$volume_names"; then
-            die 'Preview containers, networks or data volumes remain after shutdown'
-        fi
+    for entry in "$dir"/*; do
+        relative=${entry#"$CLONETUBE_STATE_DIR/"}
+        case $relative in
+            secrets|credentials|credentials/demo)
+                inspect_preview_state "$entry"
+                continue
+                ;;
+            compose-project|deploy.lock|credentials/seed.json|credentials/demo/manifest.json) ;;
+            *)
+                name=${entry##*/}
+                if [[ ! $name =~ ^\.new\.[a-zA-Z0-9_]{8}$ ]]; then
+                    for spec in "${secret_specs[@]}"; do
+                        [[ $relative != "secrets/${spec%:*}" ]] || break
+                    done
+                    [[ $relative == "secrets/${spec%:*}" ]] ||
+                        die "Unexpected file in preview state. Move it outside this directory before cleaning: $dir"
+                fi
+                ;;
+        esac
+        [[ -f $entry && ! -L $entry && $(stat -c '%u' -- "$entry") == "$uid" ]] ||
+            die "Invalid preview state file in: $dir"
+        preview_files+=("$entry")
+    done
+    preview_directories+=("$dir")
+}
 
-        if [[ $installation_found == true ]]; then
-            if [[ $desktop == true ]]; then
-                "${privileged[@]}" bash "$repo_dir/infra/codec/desktop-scratch.sh" purge-preview "$state_hash" ||
-                    die 'Preview scratch release failed'
-            fi
-            docker volume rm "$installation_volume" >/dev/null
-        fi
-        rm -rf --one-file-system -- "$CLONETUBE_STATE_DIR/secrets" "$CLONETUBE_STATE_DIR/credentials"
-        rm -f -- "$receipt"
-        printf 'CloneTube: preview data removed\n'
+remove_unused_preview_images() {
+    local images image metadata id alias used_images containers
+    local -a container_ids aliases
+    images=$("${compose[@]}" config --images) || die 'Cannot list configured preview images'
+
+    containers=$(docker ps -aq --no-trunc) || die 'Cannot list Docker containers'
+    used_images=
+    if [[ -n $containers ]]; then
+        mapfile -t container_ids <<<"$containers"
+        used_images=$(docker container inspect --format '{{.Image}}{{"\n"}}{{.Config.Image}}' "${container_ids[@]}") ||
+            die 'Cannot determine which images are used by Docker containers'
     fi
-    exit
+    while IFS= read -r image; do
+        case $image in
+            clonetube/backend:foundation|clonetube/frontend:foundation|clonetube/codec:9.1|\
+            clonetube/minio-ce:2025-10-15|clonetube/minio-client:2025-08-13) ;;
+            *)
+                [[ $image =~ ^ghcr\.io/tonik91/clonetube-(backend|frontend|codec|minio|mc)@sha256:[0-9a-f]{64}$ ]] ||
+                    continue
+                ;;
+        esac
+        if ! metadata=$(docker image inspect --format \
+            '{{.Id}}{{range .RepoTags}}{{"\n"}}{{.}}{{end}}{{range .RepoDigests}}{{"\n"}}{{.}}{{end}}' "$image" 2>&1); then
+            case $metadata in
+                *'No such image:'*|*'No such object:'*) continue ;;
+                *) die "Cannot inspect preview image: $image" ;;
+            esac
+        fi
+        mapfile -t aliases <<<"$metadata"
+        id=${aliases[0]}
+        [[ $id =~ ^sha256:[0-9a-f]{64}$ ]] || die "Invalid preview image ID: $image"
+        if grep -Fxq -e "$id" -e "$image" <<<"$used_images"; then
+            printf 'CloneTube: retained preview image used by a Docker container: %s\n' "$image"
+            continue
+        fi
+        for alias in "${aliases[@]:1}"; do
+            if [[ $alias != "$image" ]]; then
+                printf 'CloneTube: retained preview image with another repository reference: %s\n' "$image"
+                continue 2
+            fi
+        done
+        # Removing by ID without force makes the daemon check current container
+        # use and tag conflicts, including after the inspect calls above.
+        if ! docker image rm --no-prune "$id"; then
+            die "Cannot remove preview image: $image"
+        fi
+    done < <(sort -u <<<"$images")
+}
+
+validate_local_preview_cleanup() {
+    local endpoint containers source
+    local -a container_ids
+    endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}') ||
+        die 'Cannot determine the Docker endpoint for preview cleanup'
+    [[ $endpoint == unix:///* && ${DOCKER_HOST:-$endpoint} == unix:///* ]] ||
+        die 'Preview cleanup requires a local Docker socket'
+
+    containers=$(docker ps -aq --no-trunc) || die 'Cannot list Docker containers'
+    [[ -n $containers ]] || return 0
+    mapfile -t container_ids <<<"$containers"
+    local format='{{if ne (index .Config.Labels "com.docker.compose.project") "'"$project"'"}}{{range .Mounts}}{{println .Source}}{{end}}{{end}}'
+    local mounts
+    mounts=$(docker container inspect --format "$format" "${container_ids[@]}") ||
+        die 'Cannot verify that the preview scratch is unused by other containers'
+    while IFS= read -r source; do
+        [[ -n $source ]] || continue
+        if [[ $source == / || $source == "$CLONETUBE_CODEC_STATE_DIR" || $source == "$CLONETUBE_CODEC_STATE_DIR/"* ||
+              $CLONETUBE_CODEC_STATE_DIR == "$source/"* ]]; then
+            die 'Another Docker container uses the preview scratch or its parent'
+        fi
+    done <<<"$mounts"
+}
+
+if [[ $preview == true && ${1:-} != --compose ]]; then
+    # Keep a stable lock outside the directory removed by clean. New preview
+    # commands therefore cannot acquire a replacement lock during cleanup.
+    preview_parent=${CLONETUBE_STATE_DIR%/*}
+    mkdir -p -- "$preview_parent"
+    read -r parent_uid parent_mode < <(stat -c '%u %a' -- "$preview_parent")
+    [[ -d $preview_parent && $parent_uid == "$EUID" && $parent_mode =~ ^[0-7]{3,4}$ ]] &&
+        (( (8#$parent_mode & 0022) == 0 )) || die 'Preview state parent must be controlled by the installation owner'
+    preview_locks=$preview_parent/.clonetube-preview-locks
+    private_directory "$preview_locks"
+    exec {preview_lock_fd}<"$preview_locks"
+    flock -x "$preview_lock_fd"
+    [[ ! -L $CLONETUBE_STATE_DIR ]] || die 'Preview installation state may not be a symlink'
+
+    case ${1:-} in
+        status)
+            [[ $# == 1 ]] || die 'Usage: ./deploy.sh --preview status'
+            if [[ -e $receipt || -L $receipt ]]; then
+                validate_project_receipt
+                validate_installation_volume
+                "${compose[@]}" ps --all
+            else
+                printf 'CloneTube: no initialized preview installation for %s\n' "$project"
+            fi
+            exit
+            ;;
+        stop|--stop)
+            [[ $# == 1 ]] || die 'Usage: ./deploy.sh --preview stop'
+            [[ -d $CLONETUBE_STATE_DIR && $(stat -c '%u %a' -- "$CLONETUBE_STATE_DIR") == "$EUID 700" ]] ||
+                die 'Use the existing owner-only preview installation state'
+            lock_installation_state
+            validate_project_receipt
+            validate_installation_volume
+            "${compose[@]}" stop
+            exit
+            ;;
+        clean|--purge)
+            [[ $# == 1 || ( $# == 2 && $1 == clean && $2 == --images ) ]] ||
+                die 'Usage: ./deploy.sh --preview clean [--images]'
+            [[ $desktop == true ]] ||
+                die 'Complete Quick Preview cleanup requires WSL2 with Docker Desktop. Use stop on this host.'
+            validate_local_preview_cleanup
+            preview_files=()
+            preview_directories=()
+            if [[ -e $CLONETUBE_STATE_DIR ]]; then
+                if [[ -e $CLONETUBE_STATE_DIR/deploy.lock || -L $CLONETUBE_STATE_DIR/deploy.lock ]]; then
+                    [[ -d $CLONETUBE_STATE_DIR && $(stat -c '%u %a' -- "$CLONETUBE_STATE_DIR") == "$EUID 700" ]] ||
+                        die 'Invalid preview state directory'
+                    lock_installation_state
+                fi
+                shopt -s dotglob nullglob
+                inspect_preview_state "$CLONETUBE_STATE_DIR"
+                shopt -u dotglob nullglob
+            fi
+            receipt_found=false
+            if [[ -e $receipt || -L $receipt ]]; then
+                validate_project_receipt
+                receipt_found=true
+            fi
+            volume_names=$(docker volume ls --format '{{.Name}}') || die 'Cannot list Docker volumes'
+            installation_found=false
+            if grep -Fxq "$installation_volume" <<<"$volume_names"; then
+                validate_installation_volume
+                validate_preview_data_volumes "$volume_names"
+                installation_found=true
+            fi
+
+            printf 'Remove all data for %s? Type the project name to confirm: ' "$project" >&2
+            if ! IFS= read -r confirmation || [[ $confirmation != "$project" ]]; then
+                die 'Preview cleanup canceled'
+            fi
+            if [[ $installation_found == true && $receipt_found == true ]]; then
+                "${compose[@]}" down --volumes
+                volume_names=$(docker volume ls --format '{{.Name}}') || die 'Cannot list Docker volumes'
+            fi
+
+            # Compose can warn about a resource in use and still exit successfully.
+            containers=$(docker ps -aq --filter "label=com.docker.compose.project=$project") ||
+                die 'Cannot list preview containers'
+            networks=$(docker network ls --quiet --filter "label=com.docker.compose.project=$project") ||
+                die 'Cannot list preview networks'
+            if [[ -n $containers || -n $networks ]] || grep -Fxq -e "$postgres_volume" -e "$minio_volume" <<<"$volume_names"; then
+                die 'Preview containers, networks or data volumes remain after shutdown'
+            fi
+
+            if [[ $installation_found == true ]]; then
+                "${privileged[@]}" bash "$repo_dir/infra/codec/desktop-scratch.sh" purge-preview "$state_hash" "$CLONETUBE_STATE_DIR" ||
+                    die 'Preview scratch release failed'
+                docker volume rm "$installation_volume" >/dev/null
+            fi
+            if (( ${#preview_files[@]} )); then rm -f -- "${preview_files[@]}"; fi
+            if (( ${#preview_directories[@]} )); then rmdir -- "${preview_directories[@]}"; fi
+            printf 'CloneTube: preview data removed\n'
+            if [[ ${2:-} == --images ]]; then remove_unused_preview_images; fi
+            exit
+            ;;
+    esac
 fi
 
 if [[ ${1:-} == --compose ]]; then
@@ -333,6 +498,7 @@ if [[ $resume_init == true ]]; then
     [[ -z $containers ]] || die 'Cannot resume initialization with existing project containers'
 elif [[ -e $receipt || -L $receipt ]]; then
     validate_project_receipt
+    if [[ $preview == true ]]; then validate_installation_volume; fi
     validate_secrets
     existing=true
 elif [[ $datastores_exist == true ]] || grep -Fxq "$installation_volume" <<<"$volume_names"; then

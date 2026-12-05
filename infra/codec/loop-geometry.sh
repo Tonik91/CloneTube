@@ -20,3 +20,29 @@ refresh_desktop_scratch_bind() {
         printf '%s\n' refreshed-desktop-scratch-bind
     done <<<"$mounts"
 }
+
+# Ubuntu's polkit may retain a read-only copy of this exact mount in its
+# private mount namespace after the owning Docker containers are gone.
+release_preview_polkit_mount() {
+    local proc_root=${1:-/proc}
+    local pid namespace_fd namespace mount source filesystem root options
+    pid=$(systemctl show --property MainPID --value polkit.service 2>/dev/null) || return 0
+    [[ $pid =~ ^[1-9][0-9]*$ ]] || return 0
+    grep -Fxq '0::/system.slice/polkit.service' "$proc_root/$pid/cgroup" 2>/dev/null || return 0
+    exec {namespace_fd}<"$proc_root/$pid/ns/mnt" || return 1
+    namespace=/proc/$$/fd/$namespace_fd
+    local result=0
+    if mount=$(nsenter --mount="$namespace" -- findmnt -rn -M "$scratch" -o SOURCE,FSTYPE,FSROOT,VFS-OPTIONS); then
+        read -r source filesystem root options <<<"$mount"
+        if [[ $source == "$loop" && $filesystem == ext4 && $root == / &&
+              ,$options, == *,ro,* && ,$options, == *,nodev,* &&
+              ,$options, == *,nosuid,* && ,$options, == *,noexec,* &&
+              $(loop_backing) == "$backing" ]]; then
+            nsenter --mount="$namespace" -- umount -- "$scratch" || result=$?
+        else
+            result=1
+        fi
+    fi
+    exec {namespace_fd}<&-
+    return "$result"
+}

@@ -1,0 +1,109 @@
+name: Quick Preview GHCR
+
+on:
+  push:
+    tags: ['preview-v*']
+
+permissions: {}
+
+concurrency:
+  group: quick-preview-ghcr
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      ${{ github.repository == 'Tonik91/CloneTube' && github.event.repository.private &&
+          !github.event.deleted && vars.GHCR_APPROVED_TAG == github.ref_name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout release revision
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify release approval and corresponding sources
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_SHA: ${{ vars.GHCR_APPROVED_SHA }}
+          SOURCE_ASSET: ${{ vars.GHCR_SOURCE_ASSET_ID }}
+          SOURCE_SHA256: ${{ vars.GHCR_SOURCE_SHA256 }}
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse HEAD)
+          [[ $GITHUB_REF_NAME =~ ^preview-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ $revision == "$APPROVED_SHA" ]]
+          git merge-base --is-ancestor HEAD refs/remotes/origin/preview
+          [[ $SOURCE_ASSET =~ ^[0-9]+$ && $SOURCE_SHA256 =~ ^[a-f0-9]{64}$ ]]
+          bundle="$RUNNER_TEMP/clonetube-sources.tar.gz"
+          source_api="repos/$GITHUB_REPOSITORY/releases/assets/$SOURCE_ASSET"
+          gh api "$source_api" -H 'Accept: application/octet-stream' > "$bundle"
+          printf '%s  %s\n' "$SOURCE_SHA256" "$bundle" | sha256sum --check --status
+          [[ $(tar -xOf "$bundle" BUILD-REVISION) == "$revision" ]]
+          tar -tf "$bundle" > "$RUNNER_TEMP/source-members.txt"
+          for member in NOTICE.md SOURCE-MANIFEST.sha256 LICENSES/ sources/; do
+            grep -Fxq "$member" "$RUNNER_TEMP/source-members.txt"
+          done
+          grep -Eq '^LICENSES/.+' "$RUNNER_TEMP/source-members.txt"
+          grep -Eq '^sources/.+' "$RUNNER_TEMP/source-members.txt"
+          repository=${GITHUB_REPOSITORY,,}
+          for image in backend frontend codec minio mc; do
+            status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' \
+              --get --data-urlencode 'service=ghcr.io' \
+              --data-urlencode "scope=repository:$repository-$image:pull" https://ghcr.io/token)
+            case $status in
+              401|403|404) ;;
+              *) printf 'Cannot confirm anonymous pull is denied for %s-%s (HTTP %s)\n' \
+                   "$repository" "$image" "$status" >&2; exit 1 ;;
+            esac
+          done
+          {
+            printf 'RELEASE_REVISION=%s\n' "$revision"
+            printf 'RELEASE_TAG=%s\n' "$GITHUB_REF_NAME"
+            printf 'IMAGE_PREFIX=ghcr.io/%s\n' "$repository"
+            printf 'SOURCE_URL=https://api.github.com/%s\n' "$source_api"
+            printf 'SOURCE_SHA256=%s\n' "$SOURCE_SHA256"
+          } >> "$GITHUB_ENV"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd
+        with:
+          version: v0.38.1
+          driver-opts: image=moby/buildkit@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+
+      - name: Log in to GHCR
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and publish amd64 images
+        id: bake
+        uses: docker/bake-action@82490499d2e5613fcead7e128237ef0b0ea210f7
+        with:
+          source: .
+          files: infra/ghcr/docker-bake.hcl
+          push: true
+
+      - name: Assemble runtime bundle pinned to published digests
+        shell: bash
+        env:
+          BUILD_METADATA: ${{ steps.bake.outputs.metadata }}
+        run: |
+          set -euo pipefail
+          python3 infra/ghcr/package-preview.py "$RUNNER_TEMP/preview-runtime"
+          tar -xOf "$RUNNER_TEMP/clonetube-sources.tar.gz" NOTICE.md > "$RUNNER_TEMP/preview-runtime/NOTICE.md"
+          tar -C "$RUNNER_TEMP/preview-runtime" -czf "$RUNNER_TEMP/preview-runtime.tar.gz" .
+
+      - name: Save runtime bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: quick-preview-${{ github.ref_name }}-linux-amd64
+          path: ${{ runner.temp }}/preview-runtime.tar.gz
+          if-no-files-found: error
