@@ -5,8 +5,9 @@ from hashlib import file_digest, sha256
 from io import BytesIO
 import os
 from pathlib import Path, PurePosixPath
+from struct import unpack
 import stat
-from typing import Annotated, Literal
+from typing import Annotated, BinaryIO, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -260,6 +261,38 @@ def open_asset(root: Path, name: str):
         os.close(descriptor)
 
 
+def check_mp4(stream: BinaryIO, length: int) -> None:
+    position = 0
+    types: set[bytes] = set()
+    # Scan only the outer ISO BMFF boxes. The codec validates actual streams.
+    for _ in range(1024):
+        if position == length:
+            break
+        header = stream.read(8)
+        if len(header) != 8:
+            raise ValueError("Truncated MP4 header")
+        size, kind = unpack(">I4s", header)
+        header_size = 8
+        if size == 1:
+            extended = stream.read(8)
+            if len(extended) != 8:
+                raise ValueError("Truncated MP4 extended size")
+            size = unpack(">Q", extended)[0]
+            header_size = 16
+        elif size == 0:
+            size = length - position
+        if size < header_size or position + size > length:
+            raise ValueError("Invalid MP4 box size")
+        if position == 0 and kind != b"ftyp":
+            raise ValueError("Invalid MP4 file type")
+        types.add(kind)
+        position += size
+        stream.seek(position)
+    if position != length or not {b"ftyp", b"moov", b"mdat"} <= types:
+        raise ValueError("Incomplete MP4 container")
+    stream.seek(0)
+
+
 def verify_jpeg(data: bytes, kind: str) -> None:
     from PIL import Image
 
@@ -307,9 +340,10 @@ class Package:
                 if os.fstat(stream.fileno()).st_size != asset.bytes:
                     raise ValueError(f"Incorrect file length: {name}")
                 if asset.kind == "video":
-                    if stream.read(8)[4:] != b"ftyp":
-                        raise ValueError(f"Invalid MP4 container: {name}")
-                    stream.seek(0)
+                    try:
+                        check_mp4(stream, asset.bytes)
+                    except ValueError as error:
+                        raise ValueError(f"{name}: {error}") from None
                     digest = file_digest(stream, "sha256").hexdigest()
                 else:
                     limit = limits[asset.kind]

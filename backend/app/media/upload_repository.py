@@ -24,33 +24,45 @@ def source_key(video_id: UUID) -> str:
 
 
 def reserve_source(
-    engine: Engine, lock_owned_video: VideoLookup, video_id: UUID, owner_id: UUID, token: UUID
+    engine: Engine, lock_owned_video: VideoLookup, video_id: UUID, owner_id: UUID, token: UUID,
+    *, on_reserved: Callable[[Connection, UUID], None] | None = None,
 ) -> float:
     with engine.begin() as connection:
-        if lock_owned_video(connection, video_id, owner_id) is None:
-            raise UploadNotFound
-        remaining = connection.execute(
-            text("""
-                UPDATE public.videos SET upload_token = :token
-                WHERE id = :id AND status = 'UPLOADING' AND upload_token IS NULL
-                  AND upload_expires_at > clock_timestamp()
-                RETURNING extract(epoch FROM upload_expires_at - clock_timestamp())
-            """),
-            {"id": video_id, "token": token},
-        ).scalar_one_or_none()
-        if remaining is None:
-            connection.execute(
-                text("""
-                    UPDATE public.videos
-                    SET status = 'FAILED', failure_code = 'UPLOAD_EXPIRED',
-                        upload_token = NULL, upload_expires_at = NULL
-                    WHERE id = :id AND status = 'UPLOADING'
-                      AND upload_expires_at <= clock_timestamp()
-                """),
-                {"id": video_id},
-            )
+        remaining = reserve_upload_slot(connection, lock_owned_video, video_id, owner_id, token, on_reserved=on_reserved)
     if remaining is None:
         raise UploadConflict
+    return remaining
+
+
+def reserve_upload_slot(
+    connection: Connection, lock_owned_video: VideoLookup, video_id: UUID, owner_id: UUID, token: UUID,
+    *, on_reserved: Callable[[Connection, UUID], None] | None = None,
+) -> float | None:
+    if lock_owned_video(connection, video_id, owner_id) is None:
+        raise UploadNotFound
+    remaining = connection.execute(
+        text("""
+            UPDATE public.videos SET upload_token = :token
+            WHERE id = :id AND status = 'UPLOADING' AND upload_token IS NULL
+              AND upload_expires_at > clock_timestamp()
+            RETURNING extract(epoch FROM upload_expires_at - clock_timestamp())
+        """),
+        {"id": video_id, "token": token},
+    ).scalar_one_or_none()
+    if remaining is None:
+        connection.execute(
+            text("""
+                UPDATE public.videos
+                SET status = 'FAILED', failure_code = 'UPLOAD_EXPIRED',
+                    upload_token = NULL, upload_expires_at = NULL
+                WHERE id = :id AND status = 'UPLOADING'
+                  AND upload_expires_at <= clock_timestamp()
+            """),
+            {"id": video_id},
+        )
+        return None
+    if on_reserved is not None:
+        on_reserved(connection, video_id)
     return float(remaining)
 
 

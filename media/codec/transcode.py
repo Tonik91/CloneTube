@@ -250,9 +250,13 @@ def encode(source, output, demuxer, video, audio, fps, normalized, ladder):
 
     decode = [
         "-hide_banner", "-nostdin", "-v", "info", "-nostats", "-xerror",
-        "-max_alloc", "268435456", "-max_pixels", MAX_PIXELS, "-threads", "2", "-err_detect", "explode",
-        *input_args(source, demuxer), "-filter_complex_threads", "1",
+        "-max_alloc", "268435456",
     ]
+    input_options = [
+        "-max_pixels", MAX_PIXELS, "-threads", "2", "-err_detect", "explode",
+        *input_args(source, demuxer),
+    ]
+    filter_threads = ["-filter_complex_threads", "1"]
     timeline = f"[0:{video}]showinfo,setpts=PTS-STARTPTS,fps={fps}:round=down"
     audio_samples = None
     if audio is not None:
@@ -260,7 +264,8 @@ def encode(source, output, demuxer, video, audio, fps, normalized, ladder):
         # with per-output -shortest can overrun when FFmpeg schedules multiple HLS outputs.
         try:
             progress = run_codec("ffmpeg", source, None, [
-                *decode, "-filter_complex", timeline + "[counted]", "-map", "[counted]",
+                *decode, "-an", *input_options, *filter_threads,
+                "-filter_complex", timeline + "[counted]", "-map", "[counted]",
                 "-stats_period", "3600", "-progress", "pipe:1", "-f", "null", "-",
             ], timeout=30 * 60, line_handler=check_input)
         except CodecFailure as error:
@@ -282,7 +287,13 @@ def encode(source, output, demuxer, video, audio, fps, normalized, ladder):
         filters.append(f"[v{index}]scale={width}:{height}:out_range=tv,setsar=1,format=yuv420p[o{index}]")
     thumb_width, thumb_height = dimensions((640, 640), normalized)
     filters.append(f"[thumb]scale={thumb_width}:{thumb_height},setsar=1[preview]")
-    command = [*decode, "-filter_complex", ";".join(filters)]
+    if audio is None:
+        command = [*decode, *input_options]
+    else:
+        # A late first audio packet can stall a shared demuxer behind queued video packets.
+        # Read both streams from the same authorized file on independent inputs.
+        command = [*decode, "-an", *input_options, "-vn", *input_options]
+    command.extend([*filter_threads, "-filter_complex", ";".join(filters)])
     for index, ((width, height), bitrate) in enumerate(ladder.items()):
         directory = output / f"{width}x{height}"
         directory.mkdir(mode=0o700)
@@ -294,7 +305,7 @@ def encode(source, output, demuxer, video, audio, fps, normalized, ladder):
         ])
         if audio is not None:
             command.extend([
-                "-map", f"0:{audio}", "-c:a", "aac", "-profile:a", "aac_low", "-b:a", "128k",
+                "-map", f"1:{audio}", "-c:a", "aac", "-profile:a", "aac_low", "-b:a", "128k",
                 "-ac", "2", "-af", f"aresample={AUDIO_RATE}:async=1:first_pts=0,apad,atrim=end_sample={audio_samples}",
             ])
         command.extend([

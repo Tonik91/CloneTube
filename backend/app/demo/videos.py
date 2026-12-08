@@ -22,6 +22,7 @@ from app.videos.repository import create_video, get_studio_video, lock_owned_vid
 
 
 SourceFile = Callable[[], AbstractContextManager[BinaryIO]]
+SourceBinding = Callable[[Connection, UUID], None]
 
 
 class DemoStorage(UploadStorage, Protocol):
@@ -44,7 +45,10 @@ def create_card(connection: Connection, clip: Clip, owner: UUID, video_id: UUID)
     create_video(connection, owner, clip.title, clip.description, clip.visibility, entity_id=video_id)
 
 
-def replace_failed(connection: Connection, clip: Clip, owner: UUID, old: UUID, new: UUID) -> None:
+def replace_failed(
+    connection: Connection, clip: Clip, owner: UUID, old: UUID, new: UUID,
+    *, on_created: SourceBinding | None = None,
+) -> None:
     params = {"id": old}
     # Lock the job before the video, matching worker transitions and owner deletion.
     job = connection.execute(text("""
@@ -80,6 +84,8 @@ def replace_failed(connection: Connection, clip: Clip, owner: UUID, old: UUID, n
     connection.execute(text("DELETE FROM public.video_processing_jobs WHERE video_id = :id"), params)
     connection.execute(text("DELETE FROM public.videos WHERE id = :id"), params)
     create_card(connection, clip, owner, new)
+    if on_created is not None:
+        on_created(connection, new)
 
 
 async def _transfer(
@@ -100,6 +106,7 @@ async def _transfer(
 def submit_source(
     engine: Engine, storage: UploadStorage, clip: Clip, owner: UUID, video_id: UUID,
     *, source_file: SourceFile | None = None, source_sha: str | None = None,
+    bind_source: SourceBinding | None = None, reservation: tuple[UUID, float] | None = None,
 ) -> None:
     if source_file is None:
         try:
@@ -110,12 +117,17 @@ def submit_source(
         def source_file():
             return BytesIO(synthetic)
 
-    token = uuid4()
-    started = monotonic()
-    remaining = reserve_source(engine, lock_owned_video, video_id, owner, token)
+    if reservation is None:
+        token = uuid4()
+        started = monotonic()
+        options = {"on_reserved": bind_source} if bind_source is not None else {}
+        remaining = reserve_source(engine, lock_owned_video, video_id, owner, token, **options)
+        deadline = started + remaining
+    else:
+        token, deadline = reservation
     try:
         with source_file() as source:
-            size = asyncio.run(_transfer(storage, video_id, source, started + remaining, source_sha))
+            size = asyncio.run(_transfer(storage, video_id, source, deadline, source_sha))
         queue_source(engine, get_studio_video, video_id, owner, token, size)
     except (UploadExpired, UploadConflict) as error:
         fail_source(engine, video_id, token, "UPLOAD_EXPIRED")
@@ -127,7 +139,8 @@ def submit_source(
 
 def wait_ready(
     engine: Engine, storage: DemoStorage, clip: Clip, owner: UUID, video_id: UUID, deadline: float,
-    *, source_file: SourceFile | None = None, source_sha: str | None = None, thumbnail_sha: str | None = None,
+    *, source_file: SourceFile | None = None, source_sha: str | None = None,
+    bind_source: SourceBinding | None = None, thumbnail_sha: str | None = None,
 ) -> None:
     while monotonic() < deadline:
         with engine.connect() as connection:
@@ -151,7 +164,10 @@ def wait_ready(
             if video["upload_token"] is None:
                 # The owner may have reserved the slot concurrently through the API.
                 with suppress(UploadConflict):
-                    submit_source(engine, storage, clip, owner, video_id, source_file=source_file, source_sha=source_sha)
+                    submit_source(
+                        engine, storage, clip, owner, video_id,
+                        source_file=source_file, source_sha=source_sha, bind_source=bind_source,
+                    )
                 continue
         sleep(1)
 

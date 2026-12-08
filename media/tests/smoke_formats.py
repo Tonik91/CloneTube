@@ -137,7 +137,14 @@ def external_cases(root):
 
 if __name__ == "__main__":
     os.umask(0o077)
-    generated_cases()
-    malformed_cases()
-    if len(sys.argv) > 1:
-        external_cases(Path(sys.argv[1]))
+    if len(sys.argv) == 3 and sys.argv[1] == "--late-audio":
+        source = Path(sys.argv[2])
+        case(
+            "MP4 with late first AAC packet", lambda directory: shutil.copyfile(source, directory / "input"),
+            0, ["640x360", "1280x720"], 30, Fraction(389, 30), True,
+        )
+    else:
+        generated_cases()
+        malformed_cases()
+        if len(sys.argv) > 1:
+            external_cases(Path(sys.argv[1]))

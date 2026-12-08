@@ -1,5 +1,6 @@
 """Orchestrate restart-safe installation of the demonstration dataset."""
 
+from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path
 from time import monotonic, sleep
@@ -114,6 +115,8 @@ def open_installation(
 
 def prepare_clip(
     engine: Engine, manifest: DemoManifest, directory: Path, descriptor: int, clip: Clip,
+    *, can_replace: Callable[[Connection, UUID], bool] | None = None,
+    on_created: Callable[[Connection, UUID], None] | None = None,
 ) -> tuple[UUID, bool]:
     owner = manifest.accounts[clip.owner]
     slot = manifest.videos[clip.key]
@@ -122,17 +125,21 @@ def prepare_clip(
             video = find_video(connection, slot.id)
             if video is None:
                 create_card(connection, clip, owner, slot.id)
+                if on_created is not None:
+                    on_created(connection, slot.id)
                 return slot.id, True
-        if video["user_id"] != owner:
-            raise DemoError(f"Демослот {clip.key} принадлежит другому владельцу.")
-        if video["status"] != "FAILED":
-            return slot.id, video["status"] in ("UPLOADING", "QUEUED", "PROCESSING")
+            if video["user_id"] != owner:
+                raise DemoError(f"Демослот {clip.key} принадлежит другому владельцу.")
+            if video["status"] != "FAILED":
+                return slot.id, video["status"] in ("UPLOADING", "QUEUED", "PROCESSING")
+            if can_replace is not None and not can_replace(connection, slot.id):
+                raise DemoError(f"Происхождение загрузки демослота {clip.key} не подтверждено. Карточка сохранена.")
 
         # The old and replacement UUIDs survive process death on either side of COMMIT.
         slot.replacement = uuid4()
         write_manifest(directory, descriptor, manifest)
     with engine.begin() as connection:
-        replace_failed(connection, clip, owner, slot.id, slot.replacement)
+        replace_failed(connection, clip, owner, slot.id, slot.replacement, on_created=on_created)
         replacement = find_video(connection, slot.replacement)
     slot.id, slot.replacement = slot.replacement, None
     write_manifest(directory, descriptor, manifest)

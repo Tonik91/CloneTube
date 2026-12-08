@@ -1,10 +1,11 @@
 """Install a verified content pack with the existing demo locks and lifecycle."""
 
+from dataclasses import replace
 from functools import partial
 from io import BytesIO
 from pathlib import Path
 from time import monotonic, sleep
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
@@ -21,10 +22,12 @@ from app.demo.install import (
 from app.demo.manifest import DemoError, DemoManifest, VideoSlot, lock_state, read_manifest, write_manifest
 from app.demo.package import Catalogue, Package, open_asset
 from app.demo.social import _mark_stage, _seed_reactions, _seed_report, check_viewer
-from app.demo.videos import DemoStorage, find_video, verify_publication, wait_ready
+from app.demo.videos import DemoStorage, find_video, submit_source, verify_publication, wait_ready
+from app.media.upload_repository import reserve_upload_slot
 from app.moderation.repository import review_report
 from app.playlists.repository import add_item, create_playlist
 from app.videos.management import set_grant
+from app.videos.repository import lock_owned_video
 
 
 def open_package_installation(
@@ -90,12 +93,23 @@ def _finish_social(
 ) -> None:
     lock_account_roles(connection, shared=True)
     videos = {key: slot.id for key, slot in manifest.videos.items()}
-    locked = connection.execute(text("""
-        SELECT status FROM public.videos
+    locked = dict(connection.execute(text("""
+        SELECT id, status FROM public.videos
         WHERE id = ANY(CAST(:ids AS uuid[])) ORDER BY id FOR UPDATE
-    """), {"ids": list(videos.values())}).scalars().all()
-    if locked != ["READY"] * len(videos):
+    """), {"ids": list(videos.values())}).all())
+    if len(locked) != len(videos) or any(status != "READY" for status in locked.values()):
         raise DemoError("Ролики изменились во время наполнения. Повторите развёртывание.")
+
+    for report in catalogue.reports:
+        if report.resolve:
+            # Until this transaction commits the future moderation example stays private.
+            changed = connection.execute(text("""
+                UPDATE public.videos SET visibility = 'PUBLIC'
+                WHERE id = :id AND visibility = 'PRIVATE' AND moderation = 'VISIBLE'
+                RETURNING id
+            """), {"id": videos[report.video]}).scalar_one_or_none()
+            if changed is None:
+                raise DemoError(f"Модерационный демослот {report.video} изменён. Видимость сохранена.")
 
     account_map = {account.key: account for account in accounts}
     actors = {channel.key: account_map[channel.slot] for channel in catalogue.channels}
@@ -128,7 +142,9 @@ def _finish_social(
         author = actors[report.author]
         # The existing helper preserves a complaint already submitted by the operator.
         record = _seed_report(connection, manifest, videos, report.video, author.key, "OTHER", report.text)
-        if record and report.resolve:
+        if report.resolve:
+            if record is None:
+                raise DemoError(f"Модерационный демослот {report.video} имеет открытую жалобу. Видимость сохранена.")
             staff = connection.execute(text("""
                 SELECT id FROM public.users WHERE id = ANY(CAST(:ids AS uuid[])) AND role IN ('MODERATOR', 'ADMIN')
                 ORDER BY CASE WHEN role = 'MODERATOR' THEN 0 ELSE 1 END, id
@@ -137,6 +153,27 @@ def _finish_social(
                 raise DemoError("Для обработки демонстрационной жалобы нужен демонстрационный сотрудник.")
             review_report(connection, record["id"], staff, "HIDE")
     _mark_stage(connection, manifest, 2)
+
+
+def _bind_thumbnail(connection: Connection, video_id: UUID, *, source_sha: str, jpeg: bytes) -> None:
+    inserted = connection.execute(text("""
+        INSERT INTO clonetube_demo.thumbnails (video_id, source_sha, jpeg)
+        VALUES (:id, :source_sha, :jpeg)
+        ON CONFLICT (video_id) DO NOTHING
+        RETURNING video_id
+    """), {"id": video_id, "source_sha": source_sha, "jpeg": jpeg}).scalar_one_or_none()
+    if inserted is None:
+        row = connection.execute(text("""
+            SELECT source_sha, jpeg FROM clonetube_demo.thumbnails WHERE video_id = :id
+        """), {"id": video_id}).one()
+        if (row.source_sha, bytes(row.jpeg)) != (source_sha, jpeg):
+            raise DemoError(f"Изменилась привязка индивидуального превью {video_id}.")
+
+
+def _has_binding(connection: Connection, video_id: UUID) -> bool:
+    return connection.execute(text("""
+        SELECT 1 FROM clonetube_demo.thumbnails WHERE video_id = :id
+    """), {"id": video_id}).scalar_one_or_none() is not None
 
 
 def install_package(
@@ -151,28 +188,45 @@ def install_package(
             _install_art(engine, storage, package, manifest, {a.key: a.username for a in accounts})
         if completed < 2:
             processed = 0
+            awaiting_moderation = {report.video for report in catalogue.reports if report.resolve}
             for video in catalogue.videos:
                 clip = video.clip(channels[video.channel])
-                video_id, needs_processing = prepare_clip(engine, manifest, directory, descriptor, clip)
-                source_sha = catalogue.files[video.original].sha256
-                jpeg = package.images[video.thumbnail]
-                with engine.begin() as connection:
-                    connection.execute(text("""
-                        INSERT INTO clonetube_demo.thumbnails (video_id, source_sha, jpeg)
-                        VALUES (:id, :source_sha, :jpeg) ON CONFLICT (video_id) DO NOTHING
-                    """), {"id": video_id, "source_sha": source_sha, "jpeg": jpeg})
-                    bound = connection.execute(text("""
-                        SELECT source_sha, jpeg FROM clonetube_demo.thumbnails WHERE video_id = :id
-                    """), {"id": video_id}).one()
-                    if (bound.source_sha, bytes(bound.jpeg)) != (source_sha, jpeg):
-                        raise DemoError(f"Изменилась привязка индивидуального превью {video.key}.")
-                if needs_processing and processed == CODEC_BATCH_SIZE:
+                if video.key in awaiting_moderation:
+                    clip = replace(clip, visibility="PRIVATE")
+                if processed == CODEC_BATCH_SIZE:
                     sleep(CODEC_COOLDOWN_SECONDS)
                     processed = 0
+
+                owner = manifest.accounts[clip.owner]
+                source_sha = catalogue.files[video.original].sha256
+                source_file = partial(open_asset, package.root, video.original)
+                bind_source = partial(_bind_thumbnail, source_sha=source_sha, jpeg=package.images[video.thumbnail])
+                reservation = None
+
+                def reserve_new_card(connection: Connection, new_video_id: UUID) -> None:
+                    nonlocal reservation
+                    token = uuid4()
+                    started = monotonic()
+                    remaining = reserve_upload_slot(
+                        connection, lock_owned_video, new_video_id, owner, token, on_reserved=bind_source,
+                    )
+                    if remaining is None:
+                        raise DemoError(f"Не удалось зарезервировать новый демослот {clip.key}.")
+                    reservation = token, started + remaining
+
+                video_id, needs_processing = prepare_clip(
+                    engine, manifest, directory, descriptor, clip,
+                    can_replace=_has_binding, on_created=reserve_new_card,
+                )
                 print(f"Демо {video.key}: проверка загрузки и обработки.", flush=True)
+                if reservation is not None:
+                    submit_source(
+                        engine, storage, clip, owner, video_id, source_file=source_file,
+                        source_sha=source_sha, reservation=reservation,
+                    )
                 wait_ready(
-                    engine, storage, clip, manifest.accounts[clip.owner], video_id, monotonic() + WAIT_SECONDS,
-                    source_file=partial(open_asset, package.root, video.original), source_sha=source_sha,
+                    engine, storage, clip, owner, video_id, monotonic() + WAIT_SECONDS,
+                    source_file=source_file, source_sha=source_sha, bind_source=bind_source,
                     thumbnail_sha=catalogue.files[video.thumbnail].sha256,
                 )
                 processed += needs_processing

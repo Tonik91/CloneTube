@@ -31,6 +31,7 @@ Nginx обслуживает SPA, API и видео через один origin. 
 
 - [Архитектура и ADR](docs/architecture.md) · [Схема базы](docs/database.md) · [OpenAPI](docs/openapi.yaml)
 - [Медиапайплайн](docs/video-pipeline.md) · [Безопасность](docs/security.md) · [Работа с AI-агентами](docs/agent-workflow.md)
+- [Дорожная карта](docs/implementation-plan.md) · [Бэклог](docs/backlog.md)
 
 Конфигурация рассчитана на локальную или изолированную демонстрацию. Для публичной эксплуатации нужны внешний HTTPS и поддерживаемая версия объектного хранилища. [Границы эксплуатации](docs/security.md#объектное-хранилище-и-границы-эксплуатации)
 
