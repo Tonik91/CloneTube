@@ -1,3 +1,4 @@
+import { guestViewBootstrap } from "./player/guestViewBootstrap";
 const API = "/api/v1";
 
 export const MAX_SOURCE_BYTES = 200_000_000;
@@ -44,6 +45,7 @@ export type VideoCard = Omit<VideoInput, "description"> & {
   channel_username: string;
   channel_name: string;
   duration_ms: number;
+  views_count: string;
   thumbnail_url: string;
   created_at: string;
 };
@@ -192,6 +194,40 @@ export function thumbnailUrl(id: string) {
 
 export function getWatch(id: string, signal: AbortSignal) {
   return json<WatchVideo>(videoPath(id), { signal });
+}
+
+export async function registerVideoView(id: string, playedMs: number, signal: AbortSignal) {
+  async function submit(useWebLocks: boolean) {
+    const path = `${videoPath(id)}/views`;
+    const token = await csrfToken(signal);
+    const request = mutationJson({ played_ms: playedMs }, token);
+    const headers = new Headers(request.headers);
+    if (!useWebLocks) headers.set("X-View-Bootstrap", "cookie-only");
+    const send = () => json<{ counted: boolean; views_count: string }>(path, { ...request, headers, signal });
+    async function sendWithCookie() {
+      try {
+        return await send();
+      } catch (error) {
+        // A new guest receives its cookie before the first write.
+        if (hasStatus(error, 409)) return send();
+        throw error;
+      }
+    }
+
+    if (useWebLocks) return sendWithCookie();
+    try {
+      return await send();
+    } catch (error) {
+      if (!hasStatus(error, 409)) throw error;
+      headers.set("X-View-Bootstrap", await guestViewBootstrap(signal));
+      return sendWithCookie();
+    }
+  }
+
+  // Serializes the first cookie issuance and the CSRF exchange across tabs.
+  return navigator.locks
+    ? navigator.locks.request("clonetube-video-view", { signal }, () => submit(true))
+    : submit(false);
 }
 
 export async function createReport(id: string, reason: ReportReason, description: string, signal: AbortSignal) {

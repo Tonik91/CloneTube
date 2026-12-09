@@ -8,11 +8,15 @@ export function VideoDate({ date }: { date: string }) {
   return <time dateTime={date}>{dateFormat.format(new Date(date))}</time>;
 }
 
-export function countLabel(count: number, forms: [string, string, string]) {
-  const tens = count % 100;
-  const units = count % 10;
+export function countLabel(count: number | bigint, forms: [string, string, string]) {
+  const tens = typeof count === "bigint" ? Number(count % 100n) : count % 100;
+  const units = tens % 10;
   const index = tens >= 11 && tens <= 14 ? 2 : units === 1 ? 0 : units >= 2 && units <= 4 ? 1 : 2;
   return `${numberFormat.format(count)} ${forms[index]}`;
+}
+
+export function VideoViews({ count }: { count: string }) {
+  return <span className="video-views">{countLabel(BigInt(count), ["просмотр", "просмотра", "просмотров"])}</span>;
 }
 
 export function Avatar({ source, name }: { source?: string | null; name: string }) {

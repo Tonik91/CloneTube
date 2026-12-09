@@ -1,3 +1,4 @@
+import { useQualifiedView } from "./player/useQualifiedView";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   errorMessage, getChannel, getWatch, hasStatus, listShared, listVideos,
@@ -5,7 +6,7 @@ import {
 import type { Channel, User, VideoCard, WatchVideo } from "./api";
 import { Comments } from "./Comments";
 import { Icon } from "./Icon";
-import { Avatar, Thumbnail, VideoDate, countLabel } from "./MediaDetails";
+import { Avatar, Thumbnail, VideoDate, VideoViews, countLabel } from "./MediaDetails";
 import { Link, channelUrl, pendingScroll, restoreScroll, watchUrl } from "./navigation";
 import type { PlaylistRoute } from "./navigation";
 import { PlaylistPlayback, usePlaylistPlayback } from "./PlaylistPlayback";
@@ -52,7 +53,11 @@ export function CatalogCard({ video, channel, search }: {
       <div className="catalog-text">
         <h2 title={video.title}><Link href={watchUrl(video.id)}>{video.title}</Link></h2>
         <Link className="catalog-channel" href={author}>{video.channel_name}</Link>
-        <VideoDate date={video.created_at} />
+        <span className="video-metadata">
+          <VideoViews count={video.views_count} />
+          <span aria-hidden="true">·</span>
+          <VideoDate date={video.created_at} />
+        </span>
         {search && <SearchDescription id={video.id} />}
       </div>
     </div>
@@ -219,7 +224,8 @@ export function Watch({ id, playlist, user, onSessionExpired }: {
   const destination = watchUrl(id, playlist);
   const [queueScroll] = useState(() => pendingScroll(destination));
   const playback = usePlaylistPlayback(playlist, id);
-  const playlistPanel = playlist && <PlaylistPlayback route={playlist} playback={playback} />;
+  const { viewsCount, recordPlayback } = useQualifiedView(id, video?.duration_ms);
+  const playlistPanel = playlist && <PlaylistPlayback route={playlist} playback={playback} currentViews={viewsCount} />;
 
   useLayoutEffect(() => {
     if (queueScroll && (video || unavailable || problem)) restoreScroll(queueScroll);
@@ -284,7 +290,7 @@ export function Watch({ id, playlist, user, onSessionExpired }: {
       <div className="watch-player">
         <Suspense fallback={<div className="thumbnail watch-player-loading" role="status">Загружаем плеер…</div>}>
           <HlsPlayer masterUrl={video.master_url} variants={video.variants}
-            posterUrl={video.thumbnail_url} title={video.title}
+            posterUrl={video.thumbnail_url} title={video.title} onPlayback={recordPlayback}
             queueControls={playlist && playback.position >= 0 ? {
               canGoBack: playback.canGoBack, canGoForward: playback.canGoForward,
               onPrevious: () => void playback.step(-1),
@@ -314,7 +320,11 @@ export function Watch({ id, playlist, user, onSessionExpired }: {
             onUnavailable={() => setUnavailable(true)} onSessionExpired={onSessionExpired} />
         </div>
         <section className="watch-description" aria-label="Сведения о видео">
-          <VideoDate date={video.created_at} />
+          <span className="video-metadata">
+            <VideoViews count={viewsCount ?? video.views_count} />
+            <span aria-hidden="true">·</span>
+            <VideoDate date={video.created_at} />
+          </span>
           {video.description && <p>{video.description}</p>}
         </section>
         <Comments videoId={id} count={commentCount} user={user} onSessionExpired={onSessionExpired}

@@ -49,7 +49,7 @@ test("the sidebar limits subscribed channels and the channel carousel links on i
     const first = channel(0);
     const video = {
       id: "3ea24d88-cd1b-4929-8cdf-b54863cea1a3", channel_username: first.username, channel_name: first.display_name,
-      channel_id: first.id, duration_ms: 1000, created_at: "2026-12-01T10:00:00Z", title: "Карусель",
+      channel_id: first.id, duration_ms: 1000, views_count: "0", created_at: "2026-12-01T10:00:00Z", title: "Карусель",
     };
     const page = {
       items: Array.from({ length: 10 }, (_, index) => ({

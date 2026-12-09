@@ -1,3 +1,4 @@
+import { VideoViews } from "./MediaDetails";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { hasStatus, listVideos } from "./api";
@@ -66,7 +67,9 @@ function Candidates({ query, channelId, added, unavailable, busy, addBlocked, on
       {visible.map((video) => <li key={video.id}>
         <Thumbnail source={video.thumbnail_url} duration={video.duration_ms} />
         <div className="playlist-item-caption">
-          <strong>{video.title}</strong><span className="muted">{video.channel_name}</span>
+          <strong>{video.title}</strong><span className="muted">
+            {video.channel_name}<span aria-hidden="true"> · </span><VideoViews count={video.views_count} />
+          </span>
         </div>
         <button type="button" className="button button-subtle" aria-disabled={addBlocked || added.has(video.id)}
           aria-label={`${added.has(video.id) ? "Добавлено" : "Добавить"}: ${video.title}`}

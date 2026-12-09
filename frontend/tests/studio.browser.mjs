@@ -34,7 +34,7 @@ const video = {
 const sharedVideo = {
   id: "91ccee5b-6f21-45fa-9709-b9dc8104a956", channel_id: "996ddf00-3356-44ae-8aa5-8fa24769bc73",
   channel_username: "other_channel", channel_name: "Другой канал", title: "Приватное приглашение",
-  duration_ms: 4200, thumbnail_url: "/shared-thumb.jpg", visibility: "PRIVATE", created_at: video.created_at,
+  duration_ms: 4200, views_count: "0", thumbnail_url: "/shared-thumb.jpg", visibility: "PRIVATE", created_at: video.created_at,
 };
 const studioPath = `/api/v1/me/videos/${video.id}`;
 const grants = new Set();

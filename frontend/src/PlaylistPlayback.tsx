@@ -1,3 +1,4 @@
+import { VideoViews } from "./MediaDetails";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getPlaylist, hasStatus } from "./api";
 import type { Playlist, VideoCard } from "./api";
@@ -109,10 +110,11 @@ export function usePlaylistPlayback(route: PlaylistRoute | undefined, videoId: s
   };
 }
 
-export function PlaylistPlayback({ route, playback, videoUnavailable }: {
+export function PlaylistPlayback({ route, playback, videoUnavailable, currentViews }: {
   route: PlaylistRoute;
   playback: ReturnType<typeof usePlaylistPlayback>;
   videoUnavailable?: boolean;
+  currentViews?: string;
 }) {
   const { queue, busy, problem, refresh, select, position, videoId } = playback;
   const list = useRef<HTMLOListElement>(null);
@@ -159,7 +161,10 @@ export function PlaylistPlayback({ route, playback, videoUnavailable }: {
             </span>
             <span className="playlist-playback-caption">
               <span className="playlist-playback-title">{item.title}</span>
-              <span className="playlist-playback-author">{item.channel_name}</span>
+              <span className="playlist-playback-author">
+                {item.channel_name}<span aria-hidden="true"> · </span>
+                <VideoViews count={(active && currentViews) || item.views_count} />
+              </span>
               <span className="visually-hidden">Длительность {durationLabel(item.duration_ms)}</span>
             </span>
           </button>

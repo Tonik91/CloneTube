@@ -5,7 +5,7 @@ import {
 } from "./api";
 import type { Playlist, PlaylistInput, User, VideoCard } from "./api";
 import { Icon } from "./Icon";
-import { countLabel } from "./MediaDetails";
+import { countLabel, VideoViews } from "./MediaDetails";
 import { Link, Navigation, channelUrl, watchUrl } from "./navigation";
 import type { PlaylistRoute } from "./navigation";
 import { PlaylistAddVideos } from "./PlaylistAddVideos";
@@ -329,6 +329,8 @@ export function PlaylistPage({ route, user, onSessionExpired }: {
             <Link className="playlist-item-title" href={watchUrl(item.id, playback)}>{item.title}</Link>
             <span>
               <Link className="playlist-item-author" href={channelUrl(item.channel_username)}>{item.channel_name}</Link>
+              <span aria-hidden="true"> · </span>
+              <VideoViews count={item.views_count} />
             </span>
             <span className="visually-hidden">Длительность {durationLabel(item.duration_ms)}</span>
           </div>

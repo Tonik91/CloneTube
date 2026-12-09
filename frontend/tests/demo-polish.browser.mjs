@@ -14,7 +14,7 @@ const user = { id: "viewer-id", username: "viewer", role: "MODERATOR", channel_i
 const videos = Array.from({ length: 12 }, (_, index) => ({
   id: `3ea24d88-cd1b-4929-8cdf-${String(index).padStart(12, "0")}`, title: "А".repeat(115), channel_username: user.username,
   channel_id: user.channel_id, channel_name: user.username, thumbnail_url: null,
-  created_at: date, visibility: "PUBLIC", duration_ms: 10_000,
+  created_at: date, visibility: "PUBLIC", duration_ms: 10_000, views_count: "0",
 }));
 const video = videos[0];
 const videoPath = `/api/v1/videos/${video.id}`;

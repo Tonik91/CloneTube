@@ -15,7 +15,7 @@ const videos = Array.from({ length: 12 }, (_, index) => {
     channel_name: "Тестовый канал",
     thumbnail_url: `/api/v1/videos/${id}/thumbnail.jpg`,
     created_at: "2026-11-29T10:15:00Z",
-    duration_ms: 61_000,
+    duration_ms: 61_000, views_count: "0",
     visibility: "PUBLIC",
   };
 });

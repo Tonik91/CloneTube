@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent } from "react";
 import { Icon } from "../Icon";
 import { displayedVolume, readAudioPreferences, saveAudioPreferences, setPlaybackVolume } from "./audioPreferences";
+import { createPlaybackClock } from "./playbackClock";
 import { PlayerSettings } from "./PlayerSettings";
 import { isDoubleSurfacePress, surfacePressDelay } from "./surfacePress";
 import type { SurfacePress } from "./surfacePress";
@@ -21,6 +22,7 @@ type PlayerProps = {
   posterUrl: string;
   title: string;
   onEnded?: () => void;
+  onPlayback?: (elapsedMs: number) => void;
   queueControls?: {
     canGoBack: boolean;
     canGoForward: boolean;
@@ -58,7 +60,7 @@ export function HlsPlayer(props: PlayerProps) {
   />;
 }
 
-function Player({ masterUrl, variants, posterUrl, title, onEnded, queueControls, retry }: PlayerProps & { retry: () => void }) {
+function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, queueControls, retry }: PlayerProps & { retry: () => void }) {
   const regionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<FullscreenVideo>(null);
   const startRef = useRef<HTMLButtonElement>(null);
@@ -81,6 +83,19 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, queueControls,
   const [audio, setAudio] = useState(initialAudio);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [clock] = useState(createPlaybackClock);
+
+  function samplePlayback(video: HTMLVideoElement, stop = false) {
+    if (video.seeking) {
+      clock.discard();
+      return;
+    }
+    const timestamp = performance.now();
+    const elapsed = stop
+      ? clock.stop(video.currentTime, timestamp, video.playbackRate)
+      : clock.sample(video.currentTime, timestamp, video.playbackRate);
+    if (elapsed > 0) onPlayback?.(elapsed);
+  }
 
   const publishAudio = useCallback(({ volume, muted }: HTMLVideoElement) => {
     setAudio({ volume, muted });
@@ -393,23 +408,45 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, queueControls,
             ? "dismiss-settings" : event.pointerType === "touch" && playing && !controlsVisible ? "reveal" : "playback";
         }}
         onClick={activateSurface}
-        onLoadStart={() => setBuffering(true)}
+        onLoadStart={() => { clock.discard(); setBuffering(true); }}
         onCanPlay={() => setBuffering(false)}
         onPlay={() => { setPlaying(true); showControls(); }}
-        onPlaying={() => {
+        onPlaying={({ currentTarget: video }) => {
+          clock.resume(video.currentTime, performance.now(), video.playbackRate);
           if (startRef.current && document.activeElement === startRef.current) {
             regionRef.current?.focus({ preventScroll: true });
           }
           setNeedsPlay(false);
           setBuffering(false);
         }}
-        onWaiting={(event) => {
-          if (!event.currentTarget.paused) setBuffering(true);
+        onWaiting={({ currentTarget: video }) => {
+          samplePlayback(video, true);
+          if (!video.paused) setBuffering(true);
         }}
-        onPause={() => { setPlaying(false); setBuffering(false); }}
-        onEnded={() => { setPlaying(false); onEnded?.(); }}
-        onRateChange={(event) => setSpeed(event.currentTarget.playbackRate)}
-        onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
+        onSeeking={() => clock.discard()}
+        onSeeked={({ currentTarget: video }) => {
+          if (!video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+            clock.resume(video.currentTime, performance.now(), video.playbackRate);
+          }
+        }}
+        onPause={({ currentTarget: video }) => {
+          samplePlayback(video, true);
+          setPlaying(false);
+          setBuffering(false);
+        }}
+        onEnded={({ currentTarget: video }) => {
+          samplePlayback(video, true);
+          setPlaying(false);
+          onEnded?.();
+        }}
+        onRateChange={({ currentTarget: video }) => {
+          samplePlayback(video);
+          setSpeed(video.playbackRate);
+        }}
+        onTimeUpdate={({ currentTarget: video }) => {
+          samplePlayback(video);
+          setPosition(video.currentTime);
+        }}
         onDurationChange={(event) => {
           const value = event.currentTarget.duration;
           setDuration(Number.isFinite(value) ? value : 0);

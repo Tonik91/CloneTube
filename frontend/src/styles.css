@@ -298,7 +298,8 @@ summary.icon-button::-webkit-details-marker, .studio-reactions > summary::-webki
   line-height: 1.35;
   block-size: 2.7em;
 }
-.catalog-channel, .catalog-text time, .result-description { color: var(--secondary); font-size: .875rem; }
+.catalog-channel, .catalog-text .video-metadata, .result-description { color: var(--secondary); font-size: .875rem; }
+.video-metadata { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15em .4em; }
 .catalog-channel { display: block; margin-block-start: .18rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .catalog-avatar { display: inline-flex; border-radius: 50%; }
 .catalog-text a:hover, .studio-title:is(a):hover { text-decoration: underline; text-underline-offset: .15em; }
@@ -395,7 +396,7 @@ summary.icon-button::-webkit-details-marker, .studio-reactions > summary::-webki
 .reaction-button:hover { background: var(--hover); }
 .reaction-button[aria-pressed="true"] svg { fill: currentColor; }
 .watch-description { padding: .9rem 1rem; background: var(--surface); border-radius: 12px; }
-.watch-description time { color: var(--text); font-weight: 650; font-size: .875rem; }
+.watch-description .video-metadata { color: var(--text); font-weight: 650; font-size: .875rem; }
 .watch-description p { white-space: pre-wrap; margin-block-start: .45rem; }
 .watch-related > h2 { margin-block-end: .8rem; font-size: 1.04rem; }
 .related-list { display: grid; gap: .8rem; }
@@ -403,7 +404,7 @@ summary.icon-button::-webkit-details-marker, .studio-reactions > summary::-webki
 .related-list .catalog-meta { display: block; padding: .05rem 0; }
 .related-list .catalog-avatar { display: none; }
 .related-list .catalog-text h2 { font-size: .9rem; }
-.related-list .catalog-channel, .related-list time { font-size: .78rem; }
+.related-list .catalog-channel, .related-list .video-metadata { font-size: .78rem; }
 
 .watch-comments { display: grid; gap: .85rem; margin-block: 1.6rem 0; justify-items: start; }
 .watch-comments h2, .channel-videos h2, .channel-editor h2 { font-size: 1.18rem; }

@@ -99,13 +99,13 @@ test("own playlist candidates use only watchable cards and retain the studio cur
         ],
         next_cursor: "another-page",
       });
-      if (url.endsWith("/private")) return Response.json({ id: "private", duration_ms: 2450, channel_name: "Демо" });
+      if (url.endsWith("/private")) return Response.json({ id: "private", duration_ms: 2450, views_count: "0", channel_name: "Демо" });
       assert.equal(url, "/api/v1/videos/unavailable");
       return new Response(null, { status: 404 });
     });
     const current = await listOwnPlaylistCandidates("studio+cursor", new AbortController().signal);
     assert.deepEqual(current, {
-      items: [{ id: "private", duration_ms: 2450, channel_name: "Демо" }],
+      items: [{ id: "private", duration_ms: 2450, views_count: "0", channel_name: "Демо" }],
       next_cursor: "another-page",
     });
     assert.deepEqual(requests, [

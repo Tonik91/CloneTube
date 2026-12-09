@@ -28,7 +28,7 @@ const repliesPath = `${commentsPath}/root/replies`;
 const watchPath = `/watch/${videoId}`;
 const video = {
   id: videoId, channel_id: channel.id, channel_username: user.username, channel_name: channel.display_name,
-  title: "Тестовое видео", description: "", visibility: "PUBLIC", duration_ms: 1000,
+  title: "Тестовое видео", description: "", visibility: "PUBLIC", duration_ms: 1000, views_count: "0",
   created_at: "2026-12-01T10:00:00Z",
   master_url: "/empty.m3u8", thumbnail_url: avatar, variants: [], like_count: 0, my_reaction: null, comment_count: 5,
 };

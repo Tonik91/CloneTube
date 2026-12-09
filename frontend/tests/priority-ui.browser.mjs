@@ -21,7 +21,7 @@ const videos = Array.from({ length: 11 }, (_, index) => {
   const id = `3ea24d88-cd1b-4929-8cdf-${String(index).padStart(12, "0")}`;
   const author = index < 8 ? channels[0] : channels[index - 7];
   return {
-    id, title: `Видео ${index}`, created_at: date, visibility: "PUBLIC", duration_ms: 10_000,
+    id, title: `Видео ${index}`, created_at: date, visibility: "PUBLIC", duration_ms: 10_000, views_count: "0",
     channel_id: author.id, channel_username: author.username, channel_name: author.display_name,
     thumbnail_url: `/api/v1/videos/${id}/thumbnail.jpg`,
   };
