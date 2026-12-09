@@ -66,7 +66,7 @@ def runtime(monkeypatch, tmp_path):
 async def test_swagger_serves_approved_contract_with_connected_api_routes(client):
     raw_contract = main.CONTRACT_PATH.read_bytes()
     assert hashlib.sha256(raw_contract).hexdigest() == (
-        "c05ec1ee3917150190ebe4e7a40884f8c3d6f921c40bbf0ad624171ac98c2b76"
+        "6d7072a6456f8d83d47c45612fdd7d0959a9fb42c9755354e7cd8a179713d1c6"
     )
 
     schema = await client.get("/openapi.json")
@@ -88,7 +88,7 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
         if path.startswith("/api/v1/")
         for method in operations.keys() & methods
     }
-    assert len(published) == 55
+    assert len(published) == 61
     assert connected == published
     assert docs.status_code == 200
     assert "CloneTube" in docs.text

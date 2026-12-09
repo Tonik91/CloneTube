@@ -987,6 +987,10 @@ paths:
         schema:
           type: string
           format: uuid
+      - $ref: '#/components/parameters/MediaRange'
+      - $ref: '#/components/parameters/MediaIfRange'
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
       responses:
         '200':
           description: Превью
@@ -996,17 +1000,74 @@ paths:
               schema:
                 type: string
                 const: private, no-store
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
           content:
             image/jpeg:
               schema:
                 type: string
                 format: binary
+        '206':
+          description: Один запрошенный байтовый диапазон.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/MediaCacheControl'
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
+            Content-Range:
+              $ref: '#/components/headers/MediaContentRange'
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '416':
+          $ref: '#/components/responses/Media416'
         '404':
           $ref: '#/components/responses/E404'
         '422':
           $ref: '#/components/responses/E422'
         '503':
           $ref: '#/components/responses/E503'
+    head:
+      operationId: headThumbnail
+      tags:
+      - media
+      summary: Заголовки медиаресурса без тела
+      description: Те же права доступа, что для GET. Range и If-Range игнорируются. Content-Type успешного ответа — image/jpeg.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/MediaHead200'
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '404':
+          $ref: '#/components/responses/MediaHead404'
+        '422':
+          $ref: '#/components/responses/MediaHead422'
+        '503':
+          $ref: '#/components/responses/MediaHead503'
   /videos/{video_id}/hls/master.m3u8:
     get:
       operationId: getMaster
@@ -1025,6 +1086,10 @@ paths:
         schema:
           type: string
           format: uuid
+      - $ref: '#/components/parameters/MediaRange'
+      - $ref: '#/components/parameters/MediaIfRange'
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
       responses:
         '200':
           description: Главный HLS-манифест
@@ -1034,16 +1099,73 @@ paths:
               schema:
                 type: string
                 const: private, no-store
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
           content:
             application/vnd.apple.mpegurl:
               schema:
                 type: string
+        '206':
+          description: Один запрошенный байтовый диапазон.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/MediaCacheControl'
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
+            Content-Range:
+              $ref: '#/components/headers/MediaContentRange'
+          content:
+            application/vnd.apple.mpegurl:
+              schema:
+                type: string
+                format: binary
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '416':
+          $ref: '#/components/responses/Media416'
         '404':
           $ref: '#/components/responses/E404'
         '422':
           $ref: '#/components/responses/E422'
         '503':
           $ref: '#/components/responses/E503'
+    head:
+      operationId: headMaster
+      tags:
+      - media
+      summary: Заголовки медиаресурса без тела
+      description: Те же права доступа, что для GET. Range и If-Range игнорируются. Content-Type успешного ответа — application/vnd.apple.mpegurl.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/MediaHead200'
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '404':
+          $ref: '#/components/responses/MediaHead404'
+        '422':
+          $ref: '#/components/responses/MediaHead422'
+        '503':
+          $ref: '#/components/responses/MediaHead503'
   /videos/{video_id}/hls/{label}/index.m3u8:
     get:
       operationId: getVariant
@@ -1068,6 +1190,10 @@ paths:
         schema:
           type: string
           pattern: ^[1-9][0-9]{0,3}x[1-9][0-9]{0,3}$
+      - $ref: '#/components/parameters/MediaRange'
+      - $ref: '#/components/parameters/MediaIfRange'
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
       responses:
         '200':
           description: HLS-манифест варианта
@@ -1077,16 +1203,79 @@ paths:
               schema:
                 type: string
                 const: private, no-store
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
           content:
             application/vnd.apple.mpegurl:
               schema:
                 type: string
+        '206':
+          description: Один запрошенный байтовый диапазон.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/MediaCacheControl'
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
+            Content-Range:
+              $ref: '#/components/headers/MediaContentRange'
+          content:
+            application/vnd.apple.mpegurl:
+              schema:
+                type: string
+                format: binary
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '416':
+          $ref: '#/components/responses/Media416'
         '404':
           $ref: '#/components/responses/E404'
         '422':
           $ref: '#/components/responses/E422'
         '503':
           $ref: '#/components/responses/E503'
+    head:
+      operationId: headVariant
+      tags:
+      - media
+      summary: Заголовки медиаресурса без тела
+      description: Те же права доступа, что для GET. Range и If-Range игнорируются. Content-Type успешного ответа — application/vnd.apple.mpegurl.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: label
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,3}x[1-9][0-9]{0,3}$
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/MediaHead200'
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '404':
+          $ref: '#/components/responses/MediaHead404'
+        '422':
+          $ref: '#/components/responses/MediaHead422'
+        '503':
+          $ref: '#/components/responses/MediaHead503'
   /videos/{video_id}/hls/{label}/{index}.ts:
     get:
       operationId: getSegment
@@ -1117,6 +1306,10 @@ paths:
         schema:
           type: integer
           minimum: 0
+      - $ref: '#/components/parameters/MediaRange'
+      - $ref: '#/components/parameters/MediaIfRange'
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
       responses:
         '200':
           description: Сегмент MPEG-TS
@@ -1126,17 +1319,86 @@ paths:
               schema:
                 type: string
                 const: private, no-store
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
           content:
             video/mp2t:
               schema:
                 type: string
                 format: binary
+        '206':
+          description: Один запрошенный байтовый диапазон.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/MediaCacheControl'
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
+            Content-Range:
+              $ref: '#/components/headers/MediaContentRange'
+          content:
+            video/mp2t:
+              schema:
+                type: string
+                format: binary
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '416':
+          $ref: '#/components/responses/Media416'
         '404':
           $ref: '#/components/responses/E404'
         '422':
           $ref: '#/components/responses/E422'
         '503':
           $ref: '#/components/responses/E503'
+    head:
+      operationId: headSegment
+      tags:
+      - media
+      summary: Заголовки медиаресурса без тела
+      description: Те же права доступа, что для GET. Range и If-Range игнорируются. Content-Type успешного ответа — video/mp2t.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: label
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]{0,3}x[1-9][0-9]{0,3}$
+      - name: index
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 0
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/MediaHead200'
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '404':
+          $ref: '#/components/responses/MediaHead404'
+        '422':
+          $ref: '#/components/responses/MediaHead422'
+        '503':
+          $ref: '#/components/responses/MediaHead503'
   /videos/{video_id}/reaction:
     put:
       operationId: setReaction
@@ -2326,6 +2588,10 @@ paths:
         schema:
           type: string
           pattern: ^[a-z0-9_]{3,32}$
+      - $ref: '#/components/parameters/MediaRange'
+      - $ref: '#/components/parameters/MediaIfRange'
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
       responses:
         '200':
           description: Получить аватар
@@ -2335,17 +2601,74 @@ paths:
               schema:
                 type: string
                 const: private, no-store
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
           content:
             image/jpeg:
               schema:
                 type: string
                 format: binary
+        '206':
+          description: Один запрошенный байтовый диапазон.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/MediaCacheControl'
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
+            Content-Range:
+              $ref: '#/components/headers/MediaContentRange'
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '416':
+          $ref: '#/components/responses/Media416'
         '404':
           $ref: '#/components/responses/E404'
         '422':
           $ref: '#/components/responses/E422'
         '503':
           $ref: '#/components/responses/E503'
+    head:
+      operationId: headAvatar
+      tags:
+      - channels
+      summary: Заголовки медиаресурса без тела
+      description: Те же права доступа, что для GET. Range и If-Range игнорируются. Content-Type успешного ответа — image/jpeg.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/MediaHead200'
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '404':
+          $ref: '#/components/responses/MediaHead404'
+        '422':
+          $ref: '#/components/responses/MediaHead422'
+        '503':
+          $ref: '#/components/responses/MediaHead503'
   /me/channel/banner:
     put:
       operationId: setBanner
@@ -2418,6 +2741,10 @@ paths:
         schema:
           type: string
           pattern: ^[a-z0-9_]{3,32}$
+      - $ref: '#/components/parameters/MediaRange'
+      - $ref: '#/components/parameters/MediaIfRange'
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
       responses:
         '200':
           description: Получить баннер
@@ -2427,17 +2754,74 @@ paths:
               schema:
                 type: string
                 const: private, no-store
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
           content:
             image/jpeg:
               schema:
                 type: string
                 format: binary
+        '206':
+          description: Один запрошенный байтовый диапазон.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/MediaCacheControl'
+            Accept-Ranges:
+              $ref: '#/components/headers/MediaAcceptRanges'
+            Content-Length:
+              $ref: '#/components/headers/MediaContentLength'
+            Content-Range:
+              $ref: '#/components/headers/MediaContentRange'
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '416':
+          $ref: '#/components/responses/Media416'
         '404':
           $ref: '#/components/responses/E404'
         '422':
           $ref: '#/components/responses/E422'
         '503':
           $ref: '#/components/responses/E503'
+    head:
+      operationId: headBanner
+      tags:
+      - channels
+      summary: Заголовки медиаресурса без тела
+      description: Те же права доступа, что для GET. Range и If-Range игнорируются. Content-Type успешного ответа — image/jpeg.
+      security:
+      - {}
+      - Session: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-z0-9_]{3,32}$
+      - $ref: '#/components/parameters/MediaIfMatch'
+      - $ref: '#/components/parameters/MediaIfNoneMatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/MediaHead200'
+        '304':
+          $ref: '#/components/responses/Media304'
+        '412':
+          $ref: '#/components/responses/Media412'
+        '404':
+          $ref: '#/components/responses/MediaHead404'
+        '422':
+          $ref: '#/components/responses/MediaHead422'
+        '503':
+          $ref: '#/components/responses/MediaHead503'
   /playlists/{playlist_id}/items/{video_id}/position:
     put:
       operationId: moveItem
@@ -2532,6 +2916,27 @@ paths:
         '503':
           $ref: '#/components/responses/E503'
 components:
+  headers:
+    MediaAcceptRanges:
+      required: true
+      schema:
+        type: string
+        const: bytes
+    MediaContentLength:
+      required: true
+      schema:
+        type: integer
+        minimum: 0
+    MediaContentRange:
+      required: true
+      description: Включительные границы и полный размер в байтах, например bytes 0-99/1000.
+      schema:
+        type: string
+    MediaCacheControl:
+      required: true
+      schema:
+        type: string
+        const: private, no-store
   securitySchemes:
     Session:
       type: apiKey
@@ -3451,6 +3856,57 @@ components:
       required:
       - before_video_id
   responses:
+    Media304:
+      description: Условие If-None-Match со звёздочкой совпало с существующим представлением. Тело отсутствует.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/MediaCacheControl'
+    Media412:
+      description: Условие If-Match не выполнено. Тело отсутствует.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/MediaCacheControl'
+    Media416:
+      description: Одиночный байтовый диапазон не пересекается с представлением или запрошен нулевой суффикс. Тело отсутствует.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/MediaCacheControl'
+        Accept-Ranges:
+          $ref: '#/components/headers/MediaAcceptRanges'
+        Content-Length:
+          required: true
+          schema:
+            type: integer
+            const: 0
+        Content-Range:
+          required: true
+          description: Полный размер в форме bytes */N.
+          schema:
+            type: string
+    MediaHead200:
+      description: Заголовки полного представления без тела. Content-Length содержит полный размер в байтах.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/MediaCacheControl'
+        Accept-Ranges:
+          $ref: '#/components/headers/MediaAcceptRanges'
+        Content-Length:
+          $ref: '#/components/headers/MediaContentLength'
+    MediaHead404:
+      description: Ресурс отсутствует или недоступен. Тело отсутствует.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/MediaCacheControl'
+    MediaHead422:
+      description: Некорректные данные запроса. Тело отсутствует.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/MediaCacheControl'
+    MediaHead503:
+      description: Временная недоступность сервиса. Тело отсутствует.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/MediaCacheControl'
     E401:
       description: Требуется действующая сессия.
       headers:
@@ -3601,6 +4057,32 @@ components:
                 code:
                   const: SERVICE_UNAVAILABLE
   parameters:
+    MediaRange:
+      name: Range
+      in: header
+      description: Одиночный байтовый диапазон в форме bytes=0-99, bytes=100- или bytes=-100.
+        Некорректный диапазон, неизвестная единица и запрос нескольких диапазонов дают полный ответ 200.
+      schema:
+        type: string
+    MediaIfMatch:
+      name: If-Match
+      in: header
+      description: Для существующего представления совпадает только звёздочка. Проверяется перед Range.
+      schema:
+        type: string
+    MediaIfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: Для существующего представления совпадает только звёздочка. Проверяется перед Range.
+      schema:
+        type: string
+    MediaIfRange:
+      name: If-Range
+      in: header
+      description: Публичных валидаторов для этой операции нет. При наличии Range условие If-Range
+        не совпадает и возвращается полное представление.
+      schema:
+        type: string
     Origin:
       name: Origin
       in: header

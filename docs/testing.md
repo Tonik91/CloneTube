@@ -2,6 +2,19 @@
 
 Для изолированных проверок используйте временный стенд и синтетические данные. Команды модульных тестов приведены в [README](../README.md#тестирование). Интеграционные проверки выполняются с PostgreSQL и MinIO.
 
+## Проверки HTTP Range №14.1
+
+Из каталога `backend` выполните узкие модульные, HTTP- и контрактные тесты.
+
+```bash
+python -m pytest -q tests/test_byte_ranges.py tests/test_playback_http.py \
+  tests/test_foundation_http.py::test_swagger_serves_approved_contract_with_connected_api_routes
+```
+
+Для проверки через Nginx запустите в сетях отдельного проекта Compose `clonetube-http-range` тест `tests/test_auth_postgres.py -k playback_permissions`. В окружении API задайте `DB_HOST=clonetube-http-range-postgres-1`, `S3_ENDPOINT_URL=http://clonetube-http-range-minio-1:9000`, `TEST_PLAYBACK_NGINX_URL=http://clonetube-http-range-nginx-1:8080` и `TEST_PLAYBACK_S3_WORKER_SECRET_FILE` с путём к отдельно смонтированному секрету worker. Проверка сравнивает байты и проверяет права всех ролей, отзыв разрешения и скрытие ролика.
+
+Для браузерной приёмки откройте публичный READY-ролик с двумя вариантами. Дождитесь видеокадров, перемотайте ролик в обе стороны и вручную переключите качество. Убедитесь, что после переключения декодируются новые кадры и Nginx отдаёт сегменты выбранного варианта.
+
 ## Браузерная проверка видеохостинга
 
 На отдельном стенде с работающим кодеком запустите `node tests/e2e/videohost.browser.mjs`. Тест использует Chromium из согласованного Playwright. Передайте адрес стенда в `CLONETUBE_E2E_ORIGIN` и путь к синтетическому MP4 в `CLONETUBE_E2E_FIXTURE`. Например, ролик 800×450 длительностью 7 секунд даёт два варианта HLS для последующей проверки качества. Если Playwright установлен отдельно, укажите путь к его модулю в `CLONETUBE_PLAYWRIGHT_MODULE`. Для скриншотов задайте `CLONETUBE_E2E_SCREENSHOTS` вне репозитория. Тест создаёт учётную запись и загружает синтетические видео.

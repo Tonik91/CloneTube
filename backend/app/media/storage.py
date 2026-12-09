@@ -10,6 +10,7 @@ import boto3
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 
+from app.media.byte_ranges import ByteRange
 from app.settings import read_secret
 
 
@@ -52,6 +53,10 @@ class ObjectMetadata:
 class ListedObject:
     key: str
     modified_at: datetime
+
+
+class InvalidObjectRange(Exception):
+    pass
 
 
 class S3Storage:
@@ -102,9 +107,29 @@ class S3Storage:
 
     @contextmanager
     def read(self, key: str) -> Iterator[Iterator[bytes]]:
-        body = self._client.get_object(Bucket=self._bucket, Key=key)["Body"]
+        with self.open_read(key) as (_, chunks):
+            yield chunks
+
+    @contextmanager
+    def open_read(
+        self, key: str, *, selection: tuple[ByteRange, ObjectMetadata] | None = None,
+    ) -> Iterator[tuple[int, Iterator[bytes]]]:
+        params = {"Bucket": self._bucket, "Key": key}
+        if selection is not None:
+            byte_range, metadata = selection
+            params["Range"] = f"bytes={byte_range.start}-{byte_range.end}"
+            params["IfMatch"] = metadata.etag
+
+        response = self._client.get_object(**params)
+        body = response["Body"]
         try:
-            yield body.iter_chunks(chunk_size=STREAM_CHUNK_BYTES)
+            length = response["ContentLength"]
+            if selection is not None and (
+                length != byte_range.length
+                or response.get("ContentRange") != f"bytes {byte_range.start}-{byte_range.end}/{metadata.size}"
+            ):
+                raise InvalidObjectRange
+            yield length, body.iter_chunks(chunk_size=STREAM_CHUNK_BYTES)
         finally:
             body.close()
 

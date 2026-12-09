@@ -161,11 +161,13 @@ def channel_image(request: Request, username: str, kind: ImageKind):
         return published_media_response(request, current, "image/jpeg")
 
 
+@router.head("/channels/{username}/avatar", operation_id="headAvatar")
 @router.get("/channels/{username}/avatar", name="getAvatar", operation_id="getAvatar")
 def get_avatar(request: Request, username: Username):
     return channel_image(request, username, "avatar")
 
 
+@router.head("/channels/{username}/banner", operation_id="headBanner")
 @router.get("/channels/{username}/banner", name="getBanner", operation_id="getBanner")
 def get_banner(request: Request, username: Username):
     return channel_image(request, username, "banner")

@@ -9,6 +9,7 @@ from urllib.request import urlopen
 from uuid import UUID, uuid4
 
 import pytest
+from httpx import Client
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
@@ -16,6 +17,7 @@ from app import main
 from app.auth import repository as accounts, security, service
 from app.commands import bootstrap
 from app.db import create_database_engine
+from app.media.storage import ObjectMetadata
 from app.settings import DatabaseSettings
 from app.videos import repository as videos
 
@@ -170,7 +172,10 @@ def test_public_feed_search_and_channel(application, engine, tracked_users):
             assert_problem(client.get(f"{channel_url}/{image}"), 404, "NOT_FOUND")
 
 
-def test_playback_permissions_from_current_postgres_state(application, engine, tracked_users, monkeypatch):
+@pytest.mark.parametrize("transport", ["asgi", "nginx"])
+def test_playback_permissions_from_current_postgres_state(application, engine, tracked_users, monkeypatch, transport):
+    if transport == "nginx" and not os.environ.get("TEST_PLAYBACK_NGINX_URL"):
+        pytest.skip("Set TEST_PLAYBACK_NGINX_URL for the isolated HTTP Range stack")
     video_id, published, earlier_attempt = uuid4(), uuid4(), uuid4()
     viewers = []
     with engine.begin() as connection:
@@ -217,24 +222,45 @@ def test_playback_permissions_from_current_postgres_state(application, engine, t
             {"video": video_id, "owner": owner.id, "viewer": grantee.id},
         )
 
+    payload = bytes(range(256)) * 1025
     artifacts = {
         f"attempts/{video_id}/{token}/{name}": (marker, mime)
         for name, mime in ARTIFACTS.values()
-        for token, marker in ((published, b"published"), (earlier_attempt, b"earlier"))
+        for token, marker in ((published, payload), (earlier_attempt, b"earlier"))
     }
     base = f"{PREFIX}/videos/{video_id}"
 
-    with playback_storage(artifacts, monkeypatch) as storage, TestClient(application, base_url=ORIGIN) as client:
+    if transport == "nginx":
+        assert os.environ.get("TEST_PLAYBACK_S3_WORKER_SECRET_FILE"), "The Nginx run requires real MinIO"
+        assert os.environ["TEST_PLAYBACK_NGINX_URL"] == "http://clonetube-http-range-nginx-1:8080"
+        http = Client(base_url=os.environ["TEST_PLAYBACK_NGINX_URL"], trust_env=False)
+    else:
+        http = TestClient(application, base_url=ORIGIN)
+
+    with playback_storage(artifacts, monkeypatch) as storage, http as client:
         absent = client.get(f"{PREFIX}/videos/{uuid4()}")
 
         def denied(token=None):
             headers = {"Cookie": f"yc_session={token}"} if token is not None else {}
             count_before = len(storage.keys)
-            for suffix in ("", *ARTIFACTS):
-                rejected = client.get(base + suffix, headers=headers)
-                assert rejected.status_code == absent.status_code == 404
-                assert rejected.json() == absent.json()
-                assert rejected.headers["cache-control"] == absent.headers["cache-control"] == "private, no-store"
+            rejected = client.get(base, headers=headers)
+            assert rejected.status_code == absent.status_code == 404
+            assert rejected.json() == absent.json()
+            for suffix in ARTIFACTS:
+                for method, conditional in (
+                    ("GET", {}), ("GET", {"Range": "bytes=0-0"}),
+                    ("GET", {"Range": f"bytes={len(payload)}-"}),
+                    ("GET", {"Range": "bytes=0-0", "If-None-Match": "*"}),
+                    ("HEAD", {"Range": "bytes=0-0"}),
+                ):
+                    rejected = client.request(method, base + suffix, headers=headers | conditional)
+                    assert rejected.status_code == 404
+                    assert rejected.content == (b"" if method == "HEAD" else absent.content)
+                    assert rejected.headers["cache-control"] == absent.headers["cache-control"] == "private, no-store"
+                    assert "content-range" not in rejected.headers
+                    assert "accept-ranges" not in rejected.headers
+                    assert "etag" not in rejected.headers
+                    assert rejected.headers["content-length"] == absent.headers["content-length"]
             assert len(storage.keys) == count_before
 
         def allowed(visibility, reaction, token=None):
@@ -265,9 +291,47 @@ def test_playback_permissions_from_current_postgres_state(application, engine, t
             for suffix, (_, mime) in ARTIFACTS.items():
                 response = client.get(base + suffix, headers=headers)
                 assert response.status_code == 200
-                assert response.content == b"published"
+                assert response.content == payload
+                assert response.headers["content-length"] == str(len(payload))
+                assert response.headers["accept-ranges"] == "bytes"
                 assert response.headers["Content-Type"] == mime
                 assert response.headers["Cache-Control"] == "private, no-store"
+
+                for requested, start, end in (
+                    ("bytes=11-262160", 11, 262160),
+                    ("bytes=262159-", 262159, len(payload) - 1),
+                    ("bytes=-29", len(payload) - 29, len(payload) - 1),
+                    (f"bytes={len(payload) - 1}-{len(payload)}", len(payload) - 1, len(payload) - 1),
+                ):
+                    partial = client.get(base + suffix, headers=headers | {"Range": requested})
+                    assert partial.status_code == 206
+                    assert partial.content == payload[start:end + 1]
+                    assert partial.headers["content-range"] == f"bytes {start}-{end}/{len(payload)}"
+                    assert partial.headers["content-length"] == str(end - start + 1)
+                    assert partial.headers.get_list("accept-ranges") == ["bytes"]
+                    assert partial.headers["content-type"] == mime
+                    assert partial.headers["cache-control"] == "private, no-store"
+                invalid = client.get(base + suffix, headers=headers | {"Range": f"bytes={len(payload)}-"})
+                assert invalid.status_code == 416
+                assert invalid.headers["content-range"] == f"bytes */{len(payload)}"
+                assert invalid.headers["content-length"] == "0"
+                assert invalid.content == b""
+
+                head = client.head(base + suffix, headers=headers | {"Range": f"bytes={len(payload)}-"})
+                assert head.status_code == 200
+                assert head.content == b""
+                assert head.headers["content-length"] == str(len(payload))
+                assert head.headers["accept-ranges"] == "bytes"
+                assert head.headers["content-type"] == mime
+                assert head.headers["cache-control"] == "private, no-store"
+                assert "content-range" not in head.headers
+
+                for condition, expected in (({"If-None-Match": "*"}, 304), ({"If-Match": '"stale"'}, 412)):
+                    result = client.get(base + suffix, headers=headers | {"Range": "bytes=0-2"} | condition)
+                    assert result.status_code == expected
+                    assert result.content == b""
+                    assert result.headers["cache-control"] == "private, no-store"
+                    assert "content-range" not in result.headers
 
         owner_token, grantee_token, viewer_token, moderator_token, admin_token = [token for _, token in viewers]
         for token in (None, "invalid-session", viewer_token, moderator_token, admin_token):
@@ -325,14 +389,24 @@ def playback_storage(artifacts, monkeypatch):
         def __init__(self):
             self.keys = []
 
-        @contextmanager
-        def read(self, key):
+        def stat(self, key):
             self.keys.append(key)
-            if api_storage is None:
-                yield iter((artifacts[key][0],))
-            else:
-                with api_storage.read(key) as stream:
+            if api_storage is not None:
+                return api_storage.stat(key)
+            return ObjectMetadata(len(artifacts[key][0]), '"synthetic"')
+
+        @contextmanager
+        def open_read(self, key, *, selection=None):
+            self.keys.append(key)
+            if api_storage is not None:
+                with api_storage.open_read(key, selection=selection) as stream:
                     yield stream
+            else:
+                data = artifacts[key][0]
+                if selection is not None:
+                    byte_range, _ = selection
+                    data = data[byte_range.start:byte_range.end + 1]
+                yield len(data), iter((data,))
 
     store = Storage()
     monkeypatch.setattr(main.S3Storage, "from_environment", lambda _: store)
@@ -361,10 +435,11 @@ def application(monkeypatch, tmp_path):
     monkeypatch.setenv("CSRF_SECRET_FILE", str(signing_key))
     monkeypatch.setenv("CLONETUBE_ORIGIN", ORIGIN)
     if os.environ.get("TEST_PLAYBACK_S3_WORKER_SECRET_FILE"):
-        assert (
-            os.environ.get("DB_HOST") == "clonetube-media-acceptance-postgres-1"
-            and os.environ.get("S3_ENDPOINT_URL") == "http://clonetube-media-acceptance-minio-1:9000"
-        ), "Real playback fixtures require the dedicated clonetube-media-acceptance services"
+        assert any(
+            os.environ.get("DB_HOST") == f"{project}-postgres-1"
+            and os.environ.get("S3_ENDPOINT_URL") == f"http://{project}-minio-1:9000"
+            for project in ("clonetube-media-acceptance", "clonetube-http-range")
+        ), "Real playback fixtures require dedicated Compose services"
     else:
         monkeypatch.setattr(main.S3Storage, "from_environment", lambda _: None)
     return main.create_app()

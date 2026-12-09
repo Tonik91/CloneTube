@@ -5,9 +5,10 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Path, Query, Request
+from starlette.responses import Response
 
 from app.auth.http import Viewer
-from app.media.response import MediaResponse, published_media_response
+from app.media.response import published_media_response
 from app.videos import cursor, repository
 
 
@@ -70,7 +71,7 @@ def watch_video(request: Request, video_id: UUID, viewer: Viewer):
 def media_response(
     request: Request, video_id: UUID, viewer_id: UUID | None, filename: str, media_type: str,
     *, label: str | None = None, index: int | None = None,
-) -> MediaResponse:
+) -> Response:
     with request.app.state.engine.connect() as connection:
         if label is None:
             publication = repository.get_watchable_video(connection, video_id, viewer_id)
@@ -86,21 +87,25 @@ def media_response(
     return published_media_response(request, key, media_type)
 
 
+@router.head("/{video_id}/thumbnail.jpg", operation_id="headThumbnail")
 @router.get("/{video_id}/thumbnail.jpg", name="getThumbnail", operation_id="getThumbnail")
 def get_thumbnail(request: Request, video_id: UUID, viewer: Viewer):
     return media_response(request, video_id, viewer, "thumbnail.jpg", "image/jpeg")
 
 
+@router.head("/{video_id}/hls/master.m3u8", operation_id="headMaster")
 @router.get("/{video_id}/hls/master.m3u8", name="getMaster", operation_id="getMaster")
 def get_master(request: Request, video_id: UUID, viewer: Viewer):
     return media_response(request, video_id, viewer, "master.m3u8", HLS)
 
 
+@router.head("/{video_id}/hls/{label}/index.m3u8", operation_id="headVariant")
 @router.get("/{video_id}/hls/{label}/index.m3u8", name="getVariant", operation_id="getVariant")
 def get_variant(request: Request, video_id: UUID, viewer: Viewer, label: Label):
     return media_response(request, video_id, viewer, "index.m3u8", HLS, label=label)
 
 
+@router.head("/{video_id}/hls/{label}/{index}.ts", operation_id="headSegment")
 @router.get("/{video_id}/hls/{label}/{index}.ts", name="getSegment", operation_id="getSegment")
 def get_segment(request: Request, video_id: UUID, viewer: Viewer, label: Label, index: Index):
     return media_response(request, video_id, viewer, f"{index}.ts", "video/mp2t", label=label, index=index)
