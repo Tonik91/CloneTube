@@ -106,7 +106,7 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
 
 async def test_live_and_ready_need_independent_checks(client, runtime, monkeypatch):
     def database_is_current(engine, heads):
-        assert heads == {"0004_demo_expansion"}
+        assert heads == {"0005_demo_thumbnails"}
         assert engine.url.username == "clonetube_app"
         return True
 
