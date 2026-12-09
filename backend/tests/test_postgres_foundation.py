@@ -14,7 +14,7 @@ from app.videos.management import _delete_video, purge_deleted_video
 
 TABLES = {
     "users", "sessions", "channels", "subscriptions", "videos", "video_access_grants",
-    "video_variants", "video_processing_jobs", "comments", "video_reactions", "playlists",
+    "video_variants", "video_views", "video_processing_jobs", "comments", "video_reactions", "playlists",
     "playlist_items", "reports", "moderation_actions", "alembic_version",
 }
 TEST_PHC = "$argon2id$v=19$m=65536,t=3,p=4$U3ludGhldGlj$U3ludGhldGlj"
@@ -91,7 +91,7 @@ def create_comment(connection, video, user, *, parent=None, reply=None):
 
 
 def test_schema_has_single_current_head_and_all_subject_tables(engine):
-    assert expected_schema_heads() == {"0004_demo_expansion"}
+    assert expected_schema_heads() == {"0006_video_views"}
     assert is_database_ready(engine, expected_schema_heads())
     assert set(inspect(engine).get_table_names(schema="public")) == TABLES
 

@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 
 from app.demo.package import Package, open_asset
+from app.demo.view_history import HISTORICAL_VIEWS
 from app.media.demo_thumbnail import apply_demo_thumbnail
 
 
@@ -16,6 +17,10 @@ def test_catalogue_contains_the_verified_artistic_previews_and_two_private_scena
     package = Package(root)
     catalogue = package.catalogue
     assert len(package.images) == 60
+    assert {video.key for video in catalogue.videos} == HISTORICAL_VIEWS.keys()
+    assert len(set(HISTORICAL_VIEWS.values())) == 36
+    assert 0 < min(HISTORICAL_VIEWS.values()) < 100
+    assert 50_000 < max(HISTORICAL_VIEWS.values())
     assert len({catalogue.files[v.thumbnail].sha256 for v in catalogue.videos}) == 36
     assert {v.key for v in catalogue.videos if v.visibility == "PRIVATE"} == {"moka", "nodecore-wood"}
     assert [(g.video, g.viewer) for g in catalogue.grants] == [("moka", "kadr")]

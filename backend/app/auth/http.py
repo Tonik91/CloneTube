@@ -167,7 +167,14 @@ def get_csrf(request: Request, response: Response):
             set_cookie(response, "yc_pre", preauth, security.CSRF_TTL, settings.secure)
 
     now = int(time.time())
-    token = security.issue_csrf(settings.csrf_key, binding, context.session is not None, now, expires)
+    authenticated = context.session is not None
+    existing = context.cookies.get("yc_csrf", "")
+    # Avoid rotating a token another request can use, except near its deadline.
+    check_at = now + 15 if expires is None or expires > now + 15 else now
+    if security.check_csrf(settings.csrf_key, existing, binding, authenticated, check_at):
+        return {"csrf_token": existing}
+
+    token = security.issue_csrf(settings.csrf_key, binding, authenticated, now, expires)
     max_age = security.CSRF_TTL if expires is None else min(security.CSRF_TTL, max(0, expires - now))
     set_cookie(response, "yc_csrf", token, max_age, settings.secure)
     return {"csrf_token": token}

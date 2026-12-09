@@ -26,6 +26,7 @@ from app.settings import BACKEND_ROOT, AuthSettings, DatabaseSettings
 from app.videos.http import router as videos_router
 from app.videos.playback_http import router as playback_router
 from app.videos.repository import get_studio_video, lock_owned_video
+from app.videos.views_http import router as views_router
 
 
 CONTRACT_PATH = BACKEND_ROOT.parent / "docs" / "openapi.yaml"
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
     app.include_router(channels_router)
     app.include_router(videos_router)
     app.include_router(playback_router)
+    app.include_router(views_router)
     app.include_router(reactions_router)
     app.include_router(comments_router)
     app.include_router(playlists_router)

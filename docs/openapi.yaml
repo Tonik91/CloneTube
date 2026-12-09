@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: YouTube Clone API
-  version: 0.3.1
+  version: 0.4.0
   description: Утверждённый контракт. Подробности доступа, повторов и списков в docs/api.md.
 servers:
 - url: /api/v1
@@ -13,7 +13,8 @@ paths:
       - auth
       summary: Получить CSRF-токен
       description: Возвращает HMAC-токен в JSON и cookie yc_csrf; при отсутствии сессии привязывает к HttpOnly cookie yc_pre
-        (создаёт при необходимости). При активной сессии привязывает к yc_session. Повторно получить после входа.
+        (создаёт при необходимости). При активной сессии привязывает к yc_session. Действующий токен переиспользуется.
+        Повторно получить после входа.
       security:
       - {}
       - Session: []
@@ -27,7 +28,7 @@ paths:
                 type: string
                 const: private, no-store
             Set-Cookie:
-              description: Устанавливает host-only yc_csrf и, при необходимости, yc_pre. Path=/, HttpOnly, SameSite=Lax, Secure
+              description: При выдаче нового токена устанавливает host-only yc_csrf и, при необходимости, yc_pre. Path=/, HttpOnly, SameSite=Lax, Secure
                 при HTTPS. Для каждой cookie отдельный Set-Cookie.
               schema:
                 type: string
@@ -1399,6 +1400,87 @@ paths:
           $ref: '#/components/responses/MediaHead422'
         '503':
           $ref: '#/components/responses/MediaHead503'
+  /videos/{video_id}/views:
+    post:
+      operationId: registerVideoView
+      tags:
+      - videos
+      summary: Зарегистрировать квалифицированный просмотр
+      description: Порог равен минимуму из 30000 мс и половины серверной длительности с округлением вверх. Право
+        can_watch проверяется при каждом запросе. Повтор того же зрителя в пределах скользящих 24 часов возвращает
+        counted=false и текущее общее число просмотров. Гость без yc_viewer получает 409 для инициализации.
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      - PreAuth: []
+        CsrfCookie: []
+        CsrfHeader: []
+      parameters:
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/Origin'
+      - name: X-View-Bootstrap
+        in: header
+        description: Для браузера без Web Locks. Значение cookie-only сначала пробует существующий контекст.
+          При 409 без Set-Cookie клиент повторяет запрос со случайным nonce профиля для выпуска yc_viewer.
+        schema:
+          type: string
+          pattern: '^(cookie-only|[a-f0-9]{32})$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VideoViewInput'
+      responses:
+        '200':
+          description: Текущее значение накопительного счётчика
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+            Set-Cookie:
+              description: Для гостя продлевает срок yc_viewer.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoViewResult'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          description: Начисления ещё не было. Повторить с выданной yc_viewer. В режиме cookie-only без Set-Cookie
+            повторить с nonce профиля.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+            Set-Cookie:
+              description: Host-only yc_viewer с Path=/, SameSite=Lax, HttpOnly, Max-Age=2592000 и Secure при HTTPS.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '503':
+          $ref: '#/components/responses/E503'
   /videos/{video_id}/reaction:
     put:
       operationId: setReaction
@@ -3278,6 +3360,8 @@ components:
         duration_ms:
           type: integer
           minimum: 1
+        views_count:
+          $ref: '#/components/schemas/ViewsCount'
         thumbnail_url:
           type: string
           format: uri-reference
@@ -3293,6 +3377,7 @@ components:
       - title
       - visibility
       - duration_ms
+      - views_count
       - thumbnail_url
       - created_at
       - channel_username
@@ -3355,6 +3440,8 @@ components:
         duration_ms:
           type: integer
           minimum: 1
+        views_count:
+          $ref: '#/components/schemas/ViewsCount'
         thumbnail_url:
           type: string
           format: uri-reference
@@ -3394,6 +3481,7 @@ components:
       - title
       - visibility
       - duration_ms
+      - views_count
       - thumbnail_url
       - created_at
       - description
@@ -3404,6 +3492,31 @@ components:
       - comment_count
       - channel_username
       - my_open_report
+    ViewsCount:
+      type: string
+      pattern: '^(0|[1-9][0-9]{0,18})$'
+      description: Неотрицательный PostgreSQL BIGINT десятичной строкой для точного отображения.
+    VideoViewInput:
+      type: object
+      additionalProperties: false
+      properties:
+        played_ms:
+          type: integer
+          minimum: 0
+          maximum: 30000
+      required:
+      - played_ms
+    VideoViewResult:
+      type: object
+      additionalProperties: false
+      properties:
+        counted:
+          type: boolean
+        views_count:
+          $ref: '#/components/schemas/ViewsCount'
+      required:
+      - counted
+      - views_count
     ReactInput:
       type: object
       additionalProperties: false

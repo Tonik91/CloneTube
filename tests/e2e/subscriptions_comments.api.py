@@ -69,14 +69,14 @@ def subscriptions(client, name, method):
 
 def check_schema(guest):
     schema = guest.request("/openapi.json")
-    assert schema["info"]["version"] == "0.3.1"
+    assert schema["info"]["version"] == "0.4.0"
     assert guest.request("/docs")[0] == "text/html"
     paths = schema["paths"]
     assert paths[CHANNELS]["get"]["operationId"] == "listSubscriptions"
     assert paths[FEED]["get"]["operationId"] == "listSubscriptionVideos"
     comment = "/videos/{video_id}/comments/{comment_id}"
     assert paths[comment]["patch"]["operationId"] == "updateComment"
-    print("Swagger publishes the three operationIds in OpenAPI 0.3.1", flush=True)
+    print("Swagger publishes the three operationIds in OpenAPI 0.4.0", flush=True)
 
 
 def check_subscriptions(database, guest, owner, viewer, other, names, videos, owner_channel, empty_channel, unrelated):
@@ -127,7 +127,7 @@ def check_subscriptions(database, guest, owner, viewer, other, names, videos, ow
 
     all_videos = viewer.request(FEED)
     assert ids(all_videos) == videos and all_videos["next_cursor"] is None
-    card_fields = {"id", "channel_id", "channel_name", "title", "visibility", "duration_ms",
+    card_fields = {"id", "channel_id", "channel_name", "title", "visibility", "duration_ms", "views_count",
                    "thumbnail_url", "created_at", "channel_username"}
     for card in all_videos["items"]:
         assert set(card) == card_fields

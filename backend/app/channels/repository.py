@@ -71,7 +71,7 @@ def list_subscriptions(
         JOIN public.users AS u ON u.id = c.user_id
         JOIN subscriber_counts ON subscriber_counts.channel_id = page.channel_id
         LEFT JOIN LATERAL (
-            SELECT v.id AS video_id, v.title, v.visibility, v.duration_ms, v.created_at AS video_created_at
+            SELECT v.id AS video_id, v.title, v.visibility, v.duration_ms, v.views_count::text AS views_count, v.created_at AS video_created_at
             FROM public.videos AS v
             WHERE v.channel_id = page.channel_id AND ({PUBLIC_VIDEO})
             ORDER BY v.created_at DESC, v.id DESC
@@ -95,7 +95,8 @@ def list_subscriptions(
             items[channel_id]["videos"].append({
                 "id": row["video_id"], "channel_id": channel_id, "channel_name": row["display_name"],
                 "channel_username": row["username"], "title": row["title"], "visibility": row["visibility"],
-                "duration_ms": row["duration_ms"], "created_at": row["video_created_at"],
+                "duration_ms": row["duration_ms"], "views_count": row["views_count"],
+                "created_at": row["video_created_at"],
             })
     return list(items.values())
 

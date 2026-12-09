@@ -82,13 +82,15 @@ def get_studio_video(connection: Connection, video_id: UUID, owner_id: UUID) -> 
 
 
 def get_watchable_video(
-    connection: Connection, video_id: UUID, viewer_id: UUID | None,
+    connection: Connection, video_id: UUID, viewer_id: UUID | None, *, lock_counter: bool = False,
 ) -> RowMapping | None:
     """Select the publication pointer and check access in a single database snapshot."""
+    locking = "FOR NO KEY UPDATE OF v" if lock_counter else ""
     return connection.execute(
         text(f"""
             SELECT v.* {VIDEO_WITH_CHANNEL}
             WHERE v.id = :video_id AND ({CAN_WATCH})
+            {locking}
         """),
         dict(video_id=video_id, viewer_id=viewer_id),
     ).mappings().one_or_none()
@@ -109,7 +111,7 @@ def get_watch_details(
     return connection.execute(
         text(f"""
             SELECT v.id, v.channel_id, c.display_name AS channel_name, u.username AS channel_username,
-                   v.title, v.description, v.visibility, v.duration_ms, v.created_at,
+                   v.title, v.description, v.visibility, v.duration_ms, v.views_count::text AS views_count, v.created_at,
                    (SELECT jsonb_agg(
                        jsonb_build_object('label', label, 'width', width, 'height', height)
                        ORDER BY width * height, label
@@ -215,7 +217,7 @@ def _list_cards(
     rows = connection.execute(
         text(f"""
             SELECT v.id, v.channel_id, c.display_name AS channel_name, u.username AS channel_username,
-                   v.title, v.visibility, v.duration_ms, v.created_at
+                   v.title, v.visibility, v.duration_ms, v.views_count::text AS views_count, v.created_at
             {VIDEO_WITH_CHANNEL}
             JOIN public.users AS u ON u.id = c.user_id
             WHERE {where}

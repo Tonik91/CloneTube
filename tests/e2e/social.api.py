@@ -151,7 +151,7 @@ def concurrent(operations):
 
 def check_schema(guest):
     schema = guest.request("/openapi.json")
-    assert schema["info"]["version"] == "0.3.1"
+    assert schema["info"]["version"] == "0.4.0"
     assert guest.request("/docs")[0] == "text/html"
     methods = {"get", "post", "patch", "put", "delete"}
     expected = {
@@ -176,7 +176,7 @@ def check_schema(guest):
     assert set(schema["components"]["schemas"]["Reactions"]["properties"]) == {
         "like_count", "my_reaction",
     }
-    print("Swagger 0.3.1 and social operation inventory passed", flush=True)
+    print("Swagger 0.4.0 and social operation inventory passed", flush=True)
 
 
 def check_reactions(owner, viewer, guest, video_id):

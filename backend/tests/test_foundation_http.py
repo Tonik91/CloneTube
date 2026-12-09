@@ -66,7 +66,7 @@ def runtime(monkeypatch, tmp_path):
 async def test_swagger_serves_approved_contract_with_connected_api_routes(client):
     raw_contract = main.CONTRACT_PATH.read_bytes()
     assert hashlib.sha256(raw_contract).hexdigest() == (
-        "6d7072a6456f8d83d47c45612fdd7d0959a9fb42c9755354e7cd8a179713d1c6"
+        "6e043960309e5aa37bd4b50d7f159f25ed1698f44685845dd80b819a33348855"
     )
 
     schema = await client.get("/openapi.json")
@@ -74,7 +74,7 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
 
     assert schema.status_code == 200
     assert schema.json() == yaml.safe_load(raw_contract)
-    assert schema.json()["info"]["version"] == "0.3.1"
+    assert schema.json()["info"]["version"] == "0.4.0"
     assert schema.json()["servers"] == [{"url": "/api/v1"}]
     methods = {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
     published = {
@@ -88,7 +88,7 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
         if path.startswith("/api/v1/")
         for method in operations.keys() & methods
     }
-    assert len(published) == 61
+    assert len(published) == 62
     assert connected == published
     assert docs.status_code == 200
     assert "CloneTube" in docs.text
@@ -106,7 +106,7 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
 
 async def test_live_and_ready_need_independent_checks(client, runtime, monkeypatch):
     def database_is_current(engine, heads):
-        assert heads == {"0005_demo_thumbnails"}
+        assert heads == {"0006_video_views"}
         assert engine.url.username == "clonetube_app"
         return True
 

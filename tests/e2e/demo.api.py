@@ -471,7 +471,7 @@ def main():
     expected = manifest["profile"] == ("production" if args.production else "demo")
     assert expected, "Профиль манифеста отличается от профиля проверки"
     assert anon.request("/docs")[0] == "text/html"
-    assert anon.request("/openapi.json")["info"]["version"] == "0.3.1"
+    assert anon.request("/openapi.json")["info"]["version"] == "0.4.0"
     if args.production:
         assert len(accounts) == 1 and accounts[0]["role"] == "ADMIN"
         admin = Client(args.origin)

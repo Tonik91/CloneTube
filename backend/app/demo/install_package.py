@@ -22,6 +22,7 @@ from app.demo.install import (
 from app.demo.manifest import DemoError, DemoManifest, VideoSlot, lock_state, read_manifest, write_manifest
 from app.demo.package import Catalogue, Package, open_asset
 from app.demo.social import _mark_stage, _seed_reactions, _seed_report, check_viewer
+from app.demo.view_history import seed_view_history
 from app.demo.videos import DemoStorage, find_video, submit_source, verify_publication, wait_ready
 from app.media.upload_repository import reserve_upload_slot
 from app.moderation.repository import review_report
@@ -233,7 +234,7 @@ def install_package(
             with engine.begin() as connection:
                 _finish_social(connection, catalogue, manifest, accounts)
 
-        ready = 0
+        verified = []
         with engine.connect() as connection:
             for video in catalogue.videos:
                 slot = manifest.videos[video.key]
@@ -243,5 +244,8 @@ def install_package(
                     raise DemoError(f"Состояние деморолика {video.key} требует диагностики.")
                 if row["status"] == "READY":
                     verify_publication(connection, storage, row, thumbnail_sha=catalogue.files[video.thumbnail].sha256)
-                    ready += 1
-        print(f"Проверено READY с индивидуальными превью: {ready}/{len(catalogue.videos)}. Пользовательские изменения сохранены.", flush=True)
+                    verified.append((video.key, slot.id, owner))
+        with engine.begin() as connection:
+            for key, video_id, owner in sorted(verified, key=lambda clip: clip[1]):
+                seed_view_history(connection, key, video_id, owner)
+        print(f"Проверено READY с индивидуальными превью: {len(verified)}/{len(catalogue.videos)}. Пользовательские изменения сохранены.", flush=True)

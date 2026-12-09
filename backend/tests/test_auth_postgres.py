@@ -111,6 +111,7 @@ def test_public_feed_search_and_channel(application, engine, tracked_users):
             "title": f"{marker} 20%_! OFF",
             "visibility": "PUBLIC",
             "duration_ms": 4200,
+            "views_count": "0",
             "thumbnail_url": f"{feed_url}/{literal}/thumbnail.jpg",
             "created_at": known_at.isoformat(),
         }
@@ -276,6 +277,7 @@ def test_playback_permissions_from_current_postgres_state(application, engine, t
                 "description": "Synthetic test video",
                 "visibility": visibility,
                 "duration_ms": 4200,
+                "views_count": "0",
                 "created_at": watch.json()["created_at"],
                 "thumbnail_url": base + "/thumbnail.jpg",
                 "master_url": base + "/hls/master.m3u8",

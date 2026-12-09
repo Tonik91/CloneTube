@@ -14,6 +14,7 @@ from app.channels.image_repository import IMAGE_COLUMNS
 from app.media.storage import S3Storage
 from app.media.upload_repository import expire_stalled_uploads
 from app.videos.management import purge_deleted_video
+from app.videos.views import purge_expired_views
 
 
 logger = logging.getLogger(__name__)
@@ -93,6 +94,8 @@ class Maintenance:
                 return
             try:
                 expire_stalled_uploads(self.engine)
+                with self.engine.begin() as connection:
+                    purge_expired_views(connection)
                 for _ in range(METADATA_BATCH_SIZE):
                     if self.stopping.is_set():
                         return

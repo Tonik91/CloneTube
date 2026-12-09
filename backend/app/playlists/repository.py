@@ -79,7 +79,7 @@ def list_items(
         ), page AS (
             SELECT v.id, v.channel_id, c.display_name AS channel_name,
                    u.username AS channel_username, v.title, v.visibility,
-                   v.duration_ms, v.created_at, visible.position
+                   v.duration_ms, v.views_count::text AS views_count, v.created_at, visible.position
             FROM visible
             JOIN public.videos AS v ON v.id = visible.id
             JOIN public.channels AS c ON c.id = v.channel_id

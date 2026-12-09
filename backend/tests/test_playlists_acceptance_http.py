@@ -31,7 +31,7 @@ PROBLEM_CODES = {
 PLAYLIST_FIELDS = {"id", "channel_id", "title", "description", "visibility", "created_at"}
 CARD_FIELDS = {
     "id", "channel_id", "channel_name", "channel_username", "title", "visibility",
-    "duration_ms", "thumbnail_url", "created_at",
+    "duration_ms", "views_count", "thumbnail_url", "created_at",
 }
 
 

@@ -151,7 +151,7 @@ def test_item_acl_cursor_order_and_cleanup(application, playlist_data, engine):
         assert first_card["id"] == first
         assert set(first_card) == {
             "id", "channel_id", "channel_name", "channel_username", "title",
-            "visibility", "duration_ms", "thumbnail_url", "created_at",
+            "visibility", "duration_ms", "views_count", "thumbnail_url", "created_at",
         }
         assert first_card["channel_username"] == video_owner.username
         assert first_card["thumbnail_url"] == f"{videos[0]}/thumbnail.jpg"
