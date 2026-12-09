@@ -431,7 +431,7 @@ summary.icon-button::-webkit-details-marker, .studio-reactions > summary::-webki
 .comment-byline { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .55rem; font-size: .82rem; }
 .comment-byline a { font-weight: 700; }
 .comment-byline a:hover { text-decoration: underline; }
-.comment-text { margin-block-start: .2rem; white-space: pre-wrap; font-size: .92rem; }
+.comment-text { margin-block-start: .2rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
 .comment-addressee { font-weight: 650; text-decoration: underline; text-underline-offset: .15em; }
 .comment-menu { position: relative; flex: none; }
 .comment-menu > summary svg { transform: rotate(90deg); }
@@ -452,6 +452,125 @@ summary.icon-button::-webkit-details-marker, .studio-reactions > summary::-webki
 .thread-replies, .reply-form { margin-block-start: .3rem; }
 .thread-replies .avatar { width: 28px; height: 28px; font-size: .75rem; }
 .reply-form > p { font-size: .82rem; }
+
+.comments-heading {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .45rem .8rem;
+}
+#comments-heading { scroll-margin-block-start: calc(var(--header-height) + .5rem); }
+.comment-modes {
+  display: inline-flex;
+  gap: .15rem;
+  padding: .15rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.comment-modes .button {
+  min-height: 2rem;
+  padding: .15rem .65rem;
+  font-size: .82rem;
+}
+.comment-modes [aria-pressed="true"] { background: var(--surface); color: var(--focus); }
+.root-replies-control { display: contents; }
+.comment-tree-thread {
+  --tree-step: clamp(1.375rem, 3vw, 1.875rem);
+  --tree-axis: 17px;
+  --tree-avatar-half: 14px;
+  --tree-row-top: .2rem;
+  --tree-pin: calc(var(--tree-row-top) + var(--tree-avatar-half));
+  --tree-guide: var(--control-border);
+}
+.comment-tree-thread > .thread-actions { margin-inline-start: 0; }
+.comment-tree-thread :is(.thread-replies, .reply-form) { margin-block-start: 0; }
+.comment-tree-thread > .thread-actions > :is(.reply-form, .root-replies-control) {
+  position: relative;
+  padding-inline-start: calc(2 * var(--tree-axis) + .65rem);
+}
+.comment-tree-thread .root-replies-control { display: flex; padding-block-end: .2rem; }
+.comment-tree-thread :is(.replies-toggle, .tree-comment-actions .button) {
+  min-height: 1.55rem;
+  padding-block: 0;
+  font-size: .8rem;
+}
+.comment-tree-thread .root-replies-control .replies-toggle { padding-inline: .4rem; margin-inline-start: -.4rem; }
+.comment-tree-thread[data-guides] > .comment-row,
+.comment-tree > li { position: relative; }
+.comment-tree-thread[data-guides] > .comment-row::before,
+.comment-tree-thread[data-guides] > .thread-actions > :is(.reply-form, .root-replies-control)::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--tree-axis);
+  border-inline-start: 1px solid var(--tree-guide);
+  pointer-events: none;
+}
+.comment-tree-thread[data-guides] > .comment-row::before { inset-block-start: calc(2 * var(--tree-axis)); }
+
+.thread-replies > .comment-tree { gap: 0; }
+.comment-tree > li {
+  min-width: 0;
+  padding-block: var(--tree-row-top) .35rem;
+  padding-inline-start: calc(var(--tree-axis) + var(--comment-indent) * var(--tree-step) - var(--tree-avatar-half));
+}
+.comment-tree > li > .reply-form { margin-inline-start: calc(2 * var(--tree-avatar-half) + .65rem); }
+.comment-guides { position: absolute; inset: 0; pointer-events: none; }
+.comment-rail {
+  --rail-color: var(--tree-guide);
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--tree-axis) + (var(--guide-lane) - 1) * var(--tree-step));
+  border-inline-start: 1px solid var(--rail-color);
+}
+.comment-rail[data-highlight] { --rail-color: var(--focus); }
+.comment-rail-incoming {
+  --guide-lane: var(--comment-indent);
+  width: calc(var(--tree-step) - var(--tree-avatar-half) - 2px);
+}
+.comment-rail-incoming[data-continues="false"] {
+  height: var(--tree-pin);
+  border-block-end: 1px solid var(--rail-color);
+  border-end-start-radius: .35rem;
+}
+.comment-rail-incoming[data-continues="true"]::after {
+  content: "";
+  position: absolute;
+  inset: var(--tree-pin) 0 auto;
+  border-block-start: 1px solid var(--rail-color);
+}
+.comment-rail-outgoing {
+  --guide-lane: calc(var(--comment-indent) + 1);
+  inset-block-start: calc(var(--tree-row-top) + 2 * var(--tree-avatar-half));
+}
+
+.tree-comment-actions { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem; }
+.tree-comment-actions .comment-reply-action { padding-inline: .4rem; margin-inline-start: -.4rem; }
+.tree-comment-actions .branch-toggle { color: var(--focus); padding-inline: .35rem; margin-inline-start: -.35rem; }
+.tree-comment-actions .branch-toggle + .comment-reply-action { margin-inline-start: 0; }
+.branch-toggle::before {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  inline-size: .9rem;
+  block-size: .9rem;
+  margin-inline-end: .3rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: .75rem;
+  line-height: 1;
+}
+.branch-toggle[aria-expanded="true"]::before { content: "−"; }
+.comment-tree-thread .comment-row:is([data-relationship], :target) > .comment-body {
+  border-radius: .4rem;
+  background: color-mix(in srgb, var(--focus) 10%, transparent);
+}
+.comment-depth-limit, .comment-parent { font-size: .8rem; }
+.comment-parent { color: var(--focus); text-decoration: underline; text-underline-offset: .15em; }
+.comment-parent::before { content: "↳"; display: inline-block; margin-inline-end: .25em; }
+.comment-row { scroll-margin-block-start: calc(var(--header-height) + .5rem); }
 
 .channel-page { display: grid; gap: clamp(1rem, 2vw, 1.5rem); }
 .channel-banner {
@@ -663,8 +782,8 @@ summary.icon-button::-webkit-details-marker, .studio-reactions > summary::-webki
   .header-brand, .header-actions { gap: .2rem; }
   .search-bar { grid-area: 2 / 1 / 3 / -1; width: 100%; }
   .search-bar input, .search-bar button { min-height: 39px; }
-  .header-upload, .sign-in { width: 42px; padding-inline: 0; }
-  .header-upload span, .sign-in span { display: none; }
+  .header-upload, .header-actions .sign-in { width: 42px; padding-inline: 0; }
+  .header-upload span, .header-actions .sign-in span { display: none; }
   .brand { font-size: 1.13rem; }
   .brand-mark { width: 27px; height: 27px; }
   .search-results .catalog-meta { padding-block-start: 0; }

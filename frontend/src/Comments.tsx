@@ -1,26 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FocusEvent, FormEvent } from "react";
+import type { CSSProperties, FocusEvent, FormEvent, ReactNode } from "react";
 import { addComment, deleteComment, errorMessage, hasStatus, listComments, updateComment } from "./api";
-import type { Comment, CommentPage, User } from "./api";
+import type { Comment, CommentChange, CommentPage, User } from "./api";
 import { Icon } from "./Icon";
+import { readCommentMode, saveCommentMode } from "./commentPreferences";
+import type { CommentMode } from "./commentPreferences";
+import { appendReplyPage, applyCommentChange, commentAncestors, commentTree, MAX_COMMENT_DEPTH } from "./commentThreads";
 import { Avatar, countLabel } from "./MediaDetails";
 import { Link, authUrl, channelUrl, watchUrl } from "./navigation";
 
 const commentDateFormat = new Intl.DateTimeFormat(globalThis.navigator?.languages, { dateStyle: "medium", timeStyle: "short" });
 
-// Date.parse keeps milliseconds. The API cursor also distinguishes PostgreSQL microseconds.
-function submillisecond(value: string) {
-  return Number(/\.\d{3}(\d{1,3})/.exec(value)?.[1].padEnd(3, "0") ?? 0);
-}
-
-function oldestFirst(left: Comment, right: Comment) {
-  return Date.parse(left.created_at) - Date.parse(right.created_at) ||
-    submillisecond(left.created_at) - submillisecond(right.created_at) ||
-    left.id.localeCompare(right.id);
-}
-
 function useCommentPages(videoId: string, onAccessChange: () => void, rootId?: string, enabled = true) {
-  const [page, setPage] = useState<CommentPage>({ items: [], next_cursor: null });
+  const [page, setPage] = useState<CommentPage & { localIds: Set<string> }>({
+    items: [], next_cursor: null, localIds: new Set(),
+  });
   const [loading, setLoading] = useState(enabled);
   const [problem, setProblem] = useState("");
   const request = useRef<AbortController | null>(null);
@@ -33,22 +27,25 @@ function useCommentPages(videoId: string, onAccessChange: () => void, rootId?: s
     setLoading(true);
     setProblem("");
     try {
-      let next = cursor;
-      do {
-        const result = await listComments(videoId, rootId, next, controller.signal);
-        if (controller.signal.aborted) return;
-        setPage((current) => {
-          const known = new Set(current.items.map(({ id }) => id));
-          return { items: [...current.items, ...result.items.filter(({ id }) => !known.has(id) && !removed.current.has(id))],
-            next_cursor: result.next_cursor };
-        });
-        next = result.next_cursor;
-      } while (rootId && next);
+      const result = await listComments(videoId, rootId, cursor, controller.signal);
+      if (controller.signal.aborted) return;
+      setPage((current) => {
+        const incoming = result.items.filter(({ id }) => !removed.current.has(id));
+        if (rootId) {
+          const localIds = new Set(current.localIds);
+          for (const { id } of incoming) localIds.delete(id);
+          return { items: appendReplyPage(current.items, current.localIds, incoming),
+            next_cursor: result.next_cursor, localIds };
+        }
+        const known = new Set(current.items.map(({ id }) => id));
+        return { ...current, items: [...current.items, ...incoming.filter(({ id }) => !known.has(id))],
+          next_cursor: result.next_cursor };
+      });
     } catch (error) {
       if (!controller.signal.aborted) {
         setProblem(hasStatus(error, 404) ? "Обсуждение недоступно." : errorMessage(error));
         if (hasStatus(error, 404)) {
-          setPage({ items: [], next_cursor: null });
+          setPage({ items: [], next_cursor: null, localIds: new Set() });
           onAccessChange();
         }
       }
@@ -73,9 +70,11 @@ function useCommentPages(videoId: string, onAccessChange: () => void, rootId?: s
   }, []);
 
   function insert(comment: Comment) {
-    setPage((current) => ({
-      ...current, items: [comment, ...current.items.filter(({ id }) => id !== comment.id)],
-    }));
+    setPage((current) => {
+      if (current.items.some(({ id }) => id === comment.id)) return current;
+      if (!rootId) return { ...current, items: [comment, ...current.items] };
+      return { ...current, items: [...current.items, comment], localIds: new Set(current.localIds).add(comment.id) };
+    });
   }
 
   function update(id: string, change: (item: Comment) => Comment) {
@@ -85,12 +84,29 @@ function useCommentPages(videoId: string, onAccessChange: () => void, rootId?: s
     }));
   }
 
-  function remove(id: string) {
-    removed.current.add(id);
-    setPage((current) => ({ ...current, items: current.items.filter((item) => item.id !== id) }));
+  function reconcileChanges(changes: CommentChange[]) {
+    const byId = new Map<string, CommentChange>();
+    for (const change of changes) {
+      if (change.deleted && change.reply_count === 0) removed.current.add(change.id);
+      else byId.set(change.id, change);
+    }
+    setPage((current) => ({ ...current, items: current.items.flatMap((item) => {
+      if (removed.current.has(item.id)) return [];
+      const change = byId.get(item.id);
+      return [change ? applyCommentChange(item, change) : item];
+    }) }));
   }
 
-  return { ...page, loading, problem, load, insert, update, remove };
+  function updateAncestors(ids: ReadonlySet<string>, offset: number) {
+    setPage((current) => ({
+      ...current,
+      items: current.items.map((item) => ids.has(item.id)
+        ? { ...item, reply_count: Math.max(0, item.reply_count + offset) }
+        : item),
+    }));
+  }
+
+  return { ...page, loading, problem, load, insert, update, reconcileChanges, updateAncestors };
 }
 
 type Pages = ReturnType<typeof useCommentPages>;
@@ -104,8 +120,9 @@ function PageControls({ page, moreLabel }: { page: Pages; moreLabel?: string }) 
   </>;
 }
 
-function CommentForm({ reply, initialContent, onCancel, onSubmit }: {
+function CommentForm({ reply, initialContent, onCancel, onSubmit, disabled }: {
   reply?: boolean;
+  disabled?: boolean;
   initialContent?: string;
   onCancel?: () => void;
   onSubmit: (text: string) => Promise<boolean>;
@@ -125,7 +142,7 @@ function CommentForm({ reply, initialContent, onCancel, onSubmit }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.current || !valid) return;
+    if (disabled || busy.current || !valid) return;
     busy.current = true;
     setPending(true);
     try {
@@ -159,7 +176,7 @@ function CommentForm({ reply, initialContent, onCancel, onSubmit }: {
     {text.includes("\0") && <p className="inline-error">Текст содержит недопустимый символ.</p>}
     {active && <div className="form-actions">
       {onCancel && <button type="button" className="button button-plain" onClick={onCancel} disabled={pending}>Отмена</button>}
-      <button type="submit" className="button button-primary" disabled={pending || !valid}>
+      <button type="submit" className="button button-primary" disabled={disabled || pending || !valid}>
         {editing ? "Сохранить" : reply ? "Отправить ответ" : "Оставить комментарий"}
       </button>
     </div>}
@@ -176,9 +193,9 @@ type ThreadActions = {
 
 type ReplyFocus = (id: string, focused: boolean) => void;
 
-function CommentRow({ item, addressee, user, replyVisible, onReplyFocus, onReply, onEdit, onEditError, onDelete }: {
+function CommentRow({ item, addressee, user, replyVisible, onReplyFocus, onReply, onEdit, onEditError, onDelete, mutating, tree, branchControl, relationship }: {
   item: Comment;
-  addressee?: Comment;
+  addressee?: string | null;
   user: User | null;
   replyVisible: boolean;
   onReplyFocus: ReplyFocus;
@@ -186,6 +203,10 @@ function CommentRow({ item, addressee, user, replyVisible, onReplyFocus, onReply
   onEdit: (text: string, signal: AbortSignal) => Promise<void>;
   onEditError: (error: unknown) => string;
   onDelete: () => void;
+  mutating: boolean;
+  tree?: boolean;
+  branchControl?: ReactNode;
+  relationship?: "parent" | "reply";
 }) {
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState("");
@@ -224,10 +245,22 @@ function CommentRow({ item, addressee, user, replyVisible, onReplyFocus, onReply
     onBlur: () => onReplyFocus(item.id, false),
   };
 
-  return <div className="comment-row" data-comment-id={item.id}>
+  const jumpToParent = tree && item.depth > 3 && item.parent_id;
+  const replyButton = item.depth >= MAX_COMMENT_DEPTH
+    ? <p className="muted comment-depth-limit">Предел вложенности — {MAX_COMMENT_DEPTH} уровней ответов.</p>
+    : user
+      ? <button {...replyAction} type="button" onClick={onReply}>Ответить</button>
+      : <Link {...replyAction} href={authUrl("login", watchUrl(item.video_id))}>Ответить</Link>;
+  const parentLink = addressee ? `@${addressee}` : "К родительскому комментарию";
+
+  return <div className="comment-row" data-comment-id={item.id} id={`comment-${item.id}`} tabIndex={-1}
+    data-relationship={relationship}>
     <Avatar name={item.author ?? "—"} />
     <div className="comment-body">
-      {item.deleted ? <p className="muted">Комментарий удалён</p> : <>
+      {item.deleted ? <p className="muted">
+        Комментарий удалён
+        {jumpToParent && <>{" "}<a className="comment-parent" href={`#comment-${item.parent_id}`}>К родителю</a></>}
+      </p> : <>
         <div className="comment-byline">
           {item.author && <Link href={channelUrl(item.author)}>@{item.author}</Link>}
           <time dateTime={item.created_at}>{commentDateFormat.format(new Date(item.created_at))}</time>
@@ -238,14 +271,18 @@ function CommentRow({ item, addressee, user, replyVisible, onReplyFocus, onReply
             onSubmit={save} onCancel={finishEditing} />
           {problem && <p className="feedback error" role="alert">{problem}</p>}
         </> : <p className="comment-text">{item.reply_to_id && <>
-          {addressee && !addressee.deleted && addressee.author
-            ? <Link className="comment-addressee" href={channelUrl(addressee.author)}>@{addressee.author}</Link>
-            : <span className="muted">Адресат недоступен</span>}{" "}
+          {jumpToParent
+            ? <a className="comment-addressee comment-parent" href={`#comment-${item.parent_id}`}
+              aria-label={addressee ? `К родительскому комментарию ${parentLink}` : parentLink}>{parentLink}</a>
+            : addressee
+              ? <Link className="comment-addressee" href={channelUrl(addressee)}>@{addressee}</Link>
+              : <span className="muted">Адресат недоступен</span>}{" "}
         </>}{item.content}</p>}
-        {!editing && (user
-          ? <button {...replyAction} type="button" onClick={onReply}>Ответить</button>
-          : <Link {...replyAction} href={authUrl("login", watchUrl(item.video_id))}>Ответить</Link>)}
       </>}
+      {tree ? <div className="tree-comment-actions">
+        {branchControl}
+        {!item.deleted && !editing && replyButton}
+      </div> : !item.deleted && !editing && replyButton}
     </div>
     {!item.deleted && user && user.username === item.author &&
       <details className="comment-menu" name="comment-actions" hidden={editing}>
@@ -256,7 +293,7 @@ function CommentRow({ item, addressee, user, replyVisible, onReplyFocus, onReply
             if (details) details.open = false;
             setEditing(true);
           }}>Редактировать</button>
-          <button className="button button-subtle" type="button" onClick={(event) => {
+          <button className="button button-subtle" type="button" disabled={mutating} onClick={(event) => {
             const menu = event.currentTarget.closest("details");
             if (menu) menu.open = false;
             onDelete();
@@ -266,25 +303,62 @@ function CommentRow({ item, addressee, user, replyVisible, onReplyFocus, onReply
   </div>;
 }
 
-function Thread({ root, thread, target, activeReply, onReplyFocus, onTarget, onChangeRoot, onDeleteRoot }: {
+function Thread({ root, thread, mode, target, activeReply, onReplyFocus, onTarget, onChangeRoot, onReconcileRoot }: {
   root: Comment;
   thread: ThreadActions;
+  mode: CommentMode;
   target?: Comment;
   activeReply?: string;
   onReplyFocus: ReplyFocus;
   onTarget: (target: Comment | undefined, previous?: Comment) => void;
   onChangeRoot: (change: (item: Comment) => Comment) => void;
-  onDeleteRoot: () => void;
+  onReconcileRoot: (change: CommentChange) => void;
 }) {
   const { videoId, user, onMutated, onAccessChange, onSessionExpired } = thread;
   const [expanded, setExpanded] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [pointed, setPointed] = useState<string>();
+  const [focused, setFocused] = useState<string>();
   const [problem, setProblem] = useState("");
-  const deleting = useRef(new Set<string>());
+  const mutation = useRef(false);
+  const [mutating, setMutating] = useState(false);
   const hasReplies = root.reply_count > 0;
   const showReplies = expanded && hasReplies;
   const replies = useCommentPages(videoId, onAccessChange, root.id, showReplies);
   const byId = new Map(replies.items.map((item) => [item.id, item]));
   byId.set(root.id, root);
+  const tree = mode === "tree";
+  const rows = tree ? commentTree(root.id, replies.items, collapsed)
+    : replies.items.map((item) => ({ item, indent: 0, hidden: false, through: [], continues: false, startsChild: false }));
+  const relatedReply = focused ?? pointed;
+  const relatedParent = relatedReply ? byId.get(relatedReply)?.parent_id : null;
+
+  useEffect(() => {
+    const anchor = `comment-${root.id}`;
+    if (window.location.hash === `#${anchor}`) {
+      document.getElementById(anchor)?.scrollIntoView();
+    }
+  }, [root.id]);
+
+  function rowId(element: EventTarget | null) {
+    return element instanceof Element ? element.closest<HTMLElement>("[data-comment-id]")?.dataset.commentId : undefined;
+  }
+
+  function relationship(id: string) {
+    if (!tree || !relatedParent) return undefined;
+    if (id === relatedParent) return "parent";
+    if (id === relatedReply) return "reply";
+  }
+
+  function toggleBranch(id: string) {
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   function report(error: unknown) {
     if (hasStatus(error, 401)) {
@@ -296,44 +370,58 @@ function Thread({ root, thread, target, activeReply, onReplyFocus, onTarget, onC
     return "Комментарий или обсуждение недоступны.";
   }
 
+  function beginMutation() {
+    if (mutation.current) return false;
+    mutation.current = true;
+    setMutating(true);
+    setProblem("");
+    return true;
+  }
+
+  function endMutation() {
+    mutation.current = false;
+    setMutating(false);
+  }
+
   function changeReplyCount(offset: number) {
     onChangeRoot((item) => ({ ...item, reply_count: Math.max(0, item.reply_count + offset) }));
   }
 
   async function reply(text: string) {
-    if (!target || root.deleted) return false;
-    setProblem("");
+    if (!target || target.depth >= MAX_COMMENT_DEPTH || !beginMutation()) return false;
     try {
       const item = await addComment(videoId, text, { root: root.id, target: target.id });
       replies.insert(item);
+      const ancestors = commentAncestors(item, byId);
+      replies.updateAncestors(ancestors, 1);
+      setCollapsed((current) => new Set([...current].filter((id) => !ancestors.has(id))));
       changeReplyCount(1);
       onTarget(undefined, target);
+      setOpened(true);
       setExpanded(true);
       onMutated();
       return true;
     } catch (error) {
       setProblem(report(error));
       return false;
+    } finally {
+      endMutation();
     }
   }
 
   async function remove(item: Comment) {
-    if (deleting.current.has(item.id)) return;
-    deleting.current.add(item.id);
-    setProblem("");
+    if (!beginMutation()) return;
     try {
-      await deleteComment(videoId, item.id);
-      if (target && (target.id === item.id || item.id === root.id)) onTarget(undefined, target);
-      if (item.id === root.id) onDeleteRoot();
-      else {
-        replies.update(item.id, (reply) => ({ ...reply, deleted: true, content: null, author: null }));
-        changeReplyCount(-1);
-      }
+      const { items } = await deleteComment(videoId, item.id);
+      if (target?.id === item.id) onTarget(undefined, target);
+      replies.reconcileChanges(items.filter(({ id }) => id !== root.id));
+      const rootChange = items.find(({ id }) => id === root.id);
+      if (rootChange) onReconcileRoot(rootChange);
       onMutated();
     } catch (error) {
       setProblem(report(error));
     } finally {
-      deleting.current.delete(item.id);
+      endMutation();
     }
   }
 
@@ -343,41 +431,74 @@ function Thread({ root, thread, target, activeReply, onReplyFocus, onTarget, onC
     if (item.id === root.id) {
       onChangeRoot((current) => ({ ...current, content: updated.content, updated_at: updated.updated_at }));
     } else {
-      replies.update(item.id, (current) => current.deleted ? current : updated);
+      replies.update(item.id, (current) => current.deleted ? current
+        : { ...current, content: updated.content, updated_at: updated.updated_at });
     }
   }
 
   function renderReplyForm(item: Comment) {
-    return user && target?.id === item.id && <div className="reply-form">
+    return user && !item.deleted && target?.id === item.id && <div className="reply-form">
       {item.author && !item.deleted && <p className="muted">Ответ для @{item.author}</p>}
-      <CommentForm key={target.id} reply onSubmit={reply} onCancel={() => onTarget(undefined, target)} />
+      <CommentForm key={target.id} reply disabled={mutating} onSubmit={reply} onCancel={() => onTarget(undefined, target)} />
     </div>;
   }
 
-  return <li className="comment-thread">
-    <CommentRow item={root} user={user} replyVisible={activeReply === root.id} onReplyFocus={onReplyFocus}
-      onReply={() => onTarget(root)}
+  return <li className={tree ? "comment-thread comment-tree-thread" : "comment-thread"}
+    data-guides={tree && showReplies && replies.items.length > 0 ? "" : undefined}
+    onPointerOver={tree ? (event) => {
+      if (event.pointerType !== "touch") setPointed(rowId(event.target));
+    } : undefined}
+    onPointerOut={tree ? (event) => {
+      if (event.pointerType !== "touch") setPointed(rowId(event.relatedTarget));
+    } : undefined}
+    onFocus={tree ? (event) => setFocused(rowId(event.target)) : undefined}
+    onBlur={tree ? (event) => setFocused(rowId(event.relatedTarget)) : undefined}>
+    <CommentRow item={root} user={user} tree={tree} mutating={mutating} replyVisible={activeReply === root.id} onReplyFocus={onReplyFocus}
+      onReply={() => onTarget(root)} relationship={relationship(root.id)}
       onEdit={(text, signal) => edit(root, text, signal)} onEditError={report} onDelete={() => void remove(root)} />
     <div className="thread-actions">
       {renderReplyForm(root)}
-      {hasReplies && <button className="button button-plain replies-toggle" type="button" aria-expanded={showReplies}
-        onClick={() => {
-          if (showReplies && target?.parent_id) onTarget(undefined, target);
-          setExpanded(!showReplies);
-        }}>
-        {showReplies ? "Скрыть ответы" : "Показать ответы"} ({countLabel(root.reply_count, ["ответ", "ответа", "ответов"])})
-      </button>}
-      {showReplies && <div className="thread-replies">
-        <PageControls page={replies} />
-        {/* A newest-first API must be exhausted before the oldest reply is known. */}
-        {!replies.loading && !replies.problem && !replies.next_cursor && <ul>
-          {[...replies.items].sort(oldestFirst).map((item) => <li key={item.id}>
-          <CommentRow item={item} addressee={byId.get(item.reply_to_id ?? "")} user={user}
-            replyVisible={activeReply === item.id} onReplyFocus={onReplyFocus}
-            onReply={() => onTarget(item)}
-            onEdit={(text, signal) => edit(item, text, signal)} onEditError={report} onDelete={() => void remove(item)} />
-          {renderReplyForm(item)}
-        </li>)}</ul>}
+      {hasReplies && <div className="root-replies-control">
+        <button className="button button-plain replies-toggle" type="button" aria-expanded={showReplies}
+          onClick={() => {
+            setOpened(true);
+            setExpanded(!showReplies);
+          }}>
+          {showReplies ? "Скрыть ответы" : "Показать ответы"} ({countLabel(root.reply_count, ["ответ", "ответа", "ответов"])})
+        </button>
+      </div>}
+      {hasReplies && opened && <div className="thread-replies" hidden={!showReplies}>
+        <ul className={tree ? "comment-tree" : undefined}>
+          {rows.map(({ item, indent, hidden, through, continues, startsChild }) => {
+            const relation = relationship(item.id);
+            return <li key={item.id} hidden={hidden} data-depth={item.depth} data-parent-id={item.parent_id}
+              style={{ "--comment-indent": indent } as CSSProperties}>
+              {tree && <span className="comment-guides" aria-hidden="true">
+                {through.map((lane) => <span key={lane} className="comment-rail comment-rail-through"
+                  style={{ "--guide-lane": lane } as CSSProperties} />)}
+                <span className="comment-rail comment-rail-incoming" data-continues={continues}
+                  data-highlight={relation === "reply" ? "" : undefined} />
+                {startsChild && <span className="comment-rail comment-rail-outgoing"
+                  data-highlight={relation === "parent" ? "" : undefined} />}
+              </span>}
+              <CommentRow item={item} mutating={mutating} tree={tree} relationship={relation}
+                addressee={byId.get(item.parent_id ?? "")?.deleted ? null : item.reply_to_author} user={user}
+                replyVisible={activeReply === item.id} onReplyFocus={onReplyFocus}
+                onReply={() => onTarget(item)}
+                onEdit={(text, signal) => edit(item, text, signal)} onEditError={report}
+                onDelete={() => void remove(item)}
+                branchControl={tree && item.reply_count > 0 && <button className="button button-plain branch-toggle"
+                  type="button" aria-expanded={!collapsed.has(item.id)}
+                  aria-label={`${collapsed.has(item.id) ? "Раскрыть ветку" : "Свернуть ветку"} (${item.reply_count})`}
+                  onClick={() => toggleBranch(item.id)}>
+                  {countLabel(item.reply_count, ["ответ", "ответа", "ответов"])}
+                </button>} />
+              {renderReplyForm(item)}
+            </li>;
+          })}
+        </ul>
+        {!replies.loading && !replies.problem && !replies.items.length && <p className="muted feedback">Ответов пока нет.</p>}
+        <PageControls page={replies} moreLabel="Показать ещё ответы" />
       </div>}
       {problem && <p className="feedback error" role="alert">{problem}</p>}
     </div>
@@ -387,6 +508,11 @@ function Thread({ root, thread, target, activeReply, onReplyFocus, onTarget, onC
 export function Comments({ count, ...thread }: ThreadActions & { count: number }) {
   const { videoId, user, onMutated, onSessionExpired, onAccessChange } = thread;
   const roots = useCommentPages(videoId, onAccessChange);
+  const [mode, setMode] = useState(readCommentMode);
+  function changeMode(next: CommentMode) {
+    setMode(next);
+    saveCommentMode(next);
+  }
   const [problem, setProblem] = useState("");
   const [target, setTarget] = useState<Comment>();
   const discussion = useRef<HTMLElement>(null);
@@ -468,7 +594,15 @@ export function Comments({ count, ...thread }: ThreadActions & { count: number }
         setContext((current) => current?.source === "pointer" && current.id === row.dataset.commentId ? undefined : current);
       }
     }}>
-    <h2 id="comments-heading">{countLabel(count, ["комментарий", "комментария", "комментариев"])}</h2>
+    <div className="comments-heading">
+      <h2 id="comments-heading">{countLabel(count, ["комментарий", "комментария", "комментариев"])}</h2>
+      <div className="comment-modes" role="group" aria-label="Режим отображения комментариев">
+        <button type="button" className="button button-plain" aria-pressed={mode === "flat"}
+          onClick={() => changeMode("flat")}>Обычный</button>
+        <button type="button" className="button button-plain" aria-pressed={mode === "tree"}
+          onClick={() => changeMode("tree")}>Дерево</button>
+      </div>
+    </div>
     {user ? <div className="comment-compose">
       <Avatar name={user.username} />
       <CommentForm onSubmit={submit} />
@@ -477,10 +611,11 @@ export function Comments({ count, ...thread }: ThreadActions & { count: number }
     </Link>}
     {problem && <p className="feedback error" role="alert">{problem}</p>}
     <ul className="comment-list">{roots.items.map((item) =>
-      <Thread key={item.id} root={item} thread={thread} activeReply={activeReply} onReplyFocus={focusReply}
-        target={(target?.parent_id ?? target?.id) === item.id ? target : undefined} onTarget={changeTarget}
+      <Thread key={item.id} root={item} thread={thread} mode={mode} activeReply={activeReply} onReplyFocus={focusReply}
+        target={(target?.root_id ?? target?.id) === item.id ? target : undefined} onTarget={changeTarget}
         onChangeRoot={(change) => roots.update(item.id, change)}
-        onDeleteRoot={() => roots.remove(item.id)} />)}</ul>
+        onReconcileRoot={(change) => roots.reconcileChanges([change])} />)}</ul>
+    {!roots.loading && !roots.problem && !roots.items.length && <p className="muted feedback">Комментариев пока нет.</p>}
     <PageControls page={roots} moreLabel="Показать ещё комментарии" />
   </section>;
 }

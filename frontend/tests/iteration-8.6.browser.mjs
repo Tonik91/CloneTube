@@ -33,19 +33,21 @@ const video = {
   master_url: "/empty.m3u8", thumbnail_url: avatar, variants: [], like_count: 0, my_reaction: null, comment_count: 5,
 };
 const date = (second) => `2026-12-01T10:00:${String(second).padStart(2, "0")}Z`;
-function comment(id, content, second, parent = null, replyCount = 0, deleted = false) {
+function comment(id, content, second, parent = null, replyCount = 0, deleted = false, depth = parent ? 1 : 0) {
   return {
-    id, video_id: videoId, author: deleted ? null : user.username, content, parent_id: parent, reply_to_id: parent,
+    id, video_id: videoId, author: deleted ? null : user.username, content,
+    root_id: parent ? "root" : null, parent_id: parent, reply_to_id: parent, depth,
+    reply_to_author: parent && parent !== "deleted" && !deleted ? user.username : null,
     created_at: date(second), updated_at: date(second), deleted, reply_count: replyCount,
   };
 }
 const roots = [comment("empty", "Пустая ветка", 15), comment("root", "Ветка с ответами", 10, null, 2)];
 const replyBatches = [
-  [comment("new", "Более новый ответ", 30, "root"), comment("deleted", null, 25, "root", 0, true)],
   [comment("old", "Самый ранний ответ", 20, "root")],
+  [comment("deleted", null, 25, "root", 1, true), comment("new", "Более новый ответ", 30, "deleted", 0, false, 2)],
 ];
 for (const [index, item] of replyBatches.flat().entries()) {
-  item.updated_at = item.created_at = `2026-12-01T10:00:20.12300${3 - index}Z`;
+  item.updated_at = item.created_at = `2026-12-01T10:00:20.12300${index + 1}Z`;
 }
 let authenticated = false;
 let accountRole = "USER";
@@ -129,12 +131,12 @@ async function routeFixture(route) {
   if (pathname === repliesPath) {
     if (method === "POST") {
       assert.equal(request.postDataJSON().reply_to_id, "old");
-      return route.fulfill({ status: 201, json: comment("reply-added", request.postDataJSON().content, 40, "root") });
+      return route.fulfill({ status: 201, json: comment("reply-added", request.postDataJSON().content, 40, "old", 0, false, 2) });
     }
     const cursor = searchParams.get("cursor");
     replyCursors.push(cursor);
     return route.fulfill({ json: {
-      items: cursor ? replyBatches[1] : replyBatches[0], next_cursor: cursor ? null : "older",
+      items: cursor ? replyBatches[1] : replyBatches[0], next_cursor: cursor ? null : "next",
     } });
   }
   if (pathname === `${videoPath}/reports`) {
@@ -248,14 +250,18 @@ try {
   assert.equal(await empty.getByRole("textbox", { name: "Текст ответа" }).count(), 0);
   await button(populated, "Отмена").click();
   await expand.click();
-  await populated.getByText("Более новый ответ").waitFor();
-  const threadOrder = () => populated.locator(".thread-replies > ul > li .comment-body > p").allTextContents();
+  await populated.getByText("Самый ранний ответ", { exact: false }).waitFor();
+  assert.deepEqual(replyCursors, [null]);
+  await button(populated, "Показать ещё ответы").click();
+  await populated.getByText("Более новый ответ", { exact: false }).waitFor();
+  const threadOrder = async () => (await populated.locator(".thread-replies > ul > li .comment-body > p").allTextContents())
+    .map((text) => text.replace(/^(?:@\w+|Адресат недоступен)\s+/, ""));
 
   const oldest = populated.locator("li").filter({ hasText: "Самый ранний ответ" });
   await oldest.waitFor();
-  assert.equal(await oldest.locator("time").getAttribute("datetime"), replyBatches[1][0].created_at);
+  assert.equal(await oldest.locator("time").getAttribute("datetime"), replyBatches[0][0].created_at);
   assert.match(await oldest.locator("time").textContent(), /1 Dec 2026.*15:00/);
-  assert.deepEqual(replyCursors, [null, "older"]);
+  assert.deepEqual(replyCursors, [null, "next"]);
   assert.deepEqual(await threadOrder(), ["Самый ранний ответ", "Комментарий удалён", "Более новый ответ"]);
   await oldest.locator(".comment-row").hover();
   await button(oldest, "Ответить").click();
@@ -264,7 +270,7 @@ try {
   await replyInput.press("Shift+Enter");
   assert.equal(await replyInput.inputValue(), "Новый ответ\n");
   await replyInput.press("Enter");
-  await populated.locator(".comment-text").filter({ hasText: /^Новый ответ\s*$/ }).waitFor();
+  await populated.locator(".comment-text").filter({ hasText: /Новый ответ\s*$/ }).waitFor();
   assert.deepEqual((await threadOrder()).map((value) => value.trim()),
     ["Самый ранний ответ", "Комментарий удалён", "Более новый ответ", "Новый ответ"]);
   await button(populated, "Скрыть ответы (3 ответа)").waitFor();

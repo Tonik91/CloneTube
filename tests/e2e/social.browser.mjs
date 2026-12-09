@@ -245,7 +245,7 @@ async function checkThemesAndLayout(page, screen) {
 async function checkPersisted(context, state) {
   const detail = await api(context, `/videos/${state.videoId}`);
   assert.equal(detail.like_count, 1);
-  assert.equal(detail.comment_count, 1);
+  assert.equal(detail.comment_count, 2);
   assert.equal(detail.my_reaction, null);
   const channel = await api(context, `/channels/${state.ownerName}`);
   assert.equal(channel.display_name, savedName);
@@ -258,8 +258,11 @@ async function checkPersisted(context, state) {
   }
   const comments = await api(context, `/videos/${state.videoId}/comments`);
   assert(comments.items.some((item) => item.content === htmlText));
-  assert(!comments.items.some((item) => item.id === state.rootId));
-  await api(context, `/videos/${state.videoId}/comments/${state.rootId}/replies`, { status: 404 });
+  const root = comments.items.find((item) => item.id === state.rootId);
+  assert.deepEqual([root.deleted, root.author, root.content, root.reply_count], [true, null, null, 1]);
+  const replies = await api(context, `/videos/${state.videoId}/comments/${state.rootId}/replies`);
+  assert.equal(replies.items.length, 1);
+  assert.equal(replies.items[0].content, replyText);
 }
 
 try {
@@ -268,7 +271,7 @@ try {
     const state = JSON.parse(await readFile(statePath, "utf8"));
     if (verifyRedeploy) {
       await checkPersisted(guest, state);
-      console.log("Reactions, hidden thread, channel profile, subscriptions and both images survived redeploy");
+      console.log("Reactions, comment tombstone, channel profile, subscriptions and both images survived redeploy");
     } else {
       await checkAutoplayAndKeyboard(await guest.newPage(), state.videoId);
     }
@@ -423,12 +426,14 @@ try {
     const ownerThread = ownerPage.locator(".comment-thread").filter({ hasText: rootText });
     await ownerThread.getByLabel("Действия комментария").click();
     await action(ownerPage, ownerThread.getByRole("button", { name: "Удалить", exact: true }),
-      `${commentsPath}/${root.id}`, "DELETE", 204);
-    await ownerThread.waitFor({ state: "detached" });
+      `${commentsPath}/${root.id}`, "DELETE", 200);
+    await ownerPage.locator(`#comment-${root.id}`).getByText("Комментарий удалён").waitFor();
     await guestPage.goto(`/watch/${publicId}`);
     await guestPage.getByText(htmlText, { exact: true }).waitFor();
     assert.equal(await guestPage.getByText(rootText, { exact: true }).count(), 0);
-    assert.equal(await guestPage.getByText(replyText, { exact: true }).count(), 0);
+    const guestThread = guestPage.locator(`.comment-thread:has(> #comment-${root.id})`);
+    await guestThread.getByRole("button", { name: /^Показать ответы/ }).click();
+    await guestThread.getByText(replyText, { exact: false }).waitFor();
     assert.equal(await guestPage.locator(`.watch-related a[href="/watch/${otherId}"]`).count() > 0, true);
     assert.deepEqual(errors, []);
     const state = { videoId: publicId, ownerName, rootId: root.id };

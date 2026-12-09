@@ -82,9 +82,12 @@ export const IMAGE_LIMITS: Record<ChannelImage, number> = { avatar: 2_000_000, b
 export type Comment = {
   id: string;
   video_id: string;
+  root_id: string | null;
   parent_id: string | null;
   reply_to_id: string | null;
   author: string | null;
+  reply_to_author: string | null;
+  depth: number;
   content: string | null;
   created_at: string;
   updated_at: string;
@@ -93,6 +96,7 @@ export type Comment = {
 };
 
 export type CommentPage = { items: Comment[]; next_cursor: string | null };
+export type CommentChange = Pick<Comment, "id" | "deleted" | "reply_count">;
 
 export type ReportReason = "SPAM" | "ABUSE" | "OTHER";
 export type ReportStatus = "OPEN" | "RESOLVED" | "DISMISSED";
@@ -335,7 +339,7 @@ export async function updateComment(id: string, commentId: string, content: stri
 }
 
 export async function deleteComment(id: string, commentId: string) {
-  await request(commentsPath(id, commentId), {
+  return json<{ items: CommentChange[] }>(`${commentsPath(id, commentId)}?include_changes=true`, {
     method: "DELETE", headers: { "X-CSRF-Token": await csrfToken() },
   });
 }

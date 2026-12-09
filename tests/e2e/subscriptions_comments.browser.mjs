@@ -254,16 +254,14 @@ async function checkComments() {
     method: "POST", data: { identifier: credentials.owner.username, password: credentials.owner.password },
   });
   const foreignText = "Ответ другого участника браузерной приёмки";
-  await api(author, replies, { method: "POST", data: { content: foreignText, reply_to_id: ownId }, status: 201 });
+  await api(author, replies, { method: "POST", data: { content: foreignText, reply_to_id: ownReplyId }, status: 201 });
   await page.reload({ waitUntil: "domcontentloaded" });
   await thread.getByRole("button", { name: /^Показать ответы/ }).click();
   const foreignRow = thread.locator(".comment-row").filter({ hasText: foreignText });
   await foreignRow.waitFor();
   assert.equal(await foreignRow.getByLabel("Действия комментария").count(), 0);
   const answer = `${comments}/${ownReplyId}`;
-  const row = thread.locator(".thread-replies .comment-row").filter({
-    has: page.getByRole("link", { name: `@${credentials.viewer.username}`, exact: true }),
-  });
+  const row = thread.locator(`#comment-${ownReplyId}`);
   await edit(row, "Текст ответа", answer, editedReply, ownReplyText);
   await page.reload({ waitUntil: "domcontentloaded" });
   await thread.getByRole("button", { name: /^Показать ответы/ }).click();
@@ -274,7 +272,7 @@ async function checkComments() {
 
   const editedRow = thread.locator(".comment-row").filter({ hasText: editedReply });
   await editedRow.getByLabel("Действия комментария").click();
-  await action(page, "DELETE", answer, 204, () => button(editedRow, "Удалить").click());
+  await action(page, "DELETE", answer, 200, () => button(editedRow, "Удалить").click());
   const tombstone = thread.locator(".comment-row").filter({ hasText: "Комментарий удалён" });
   await tombstone.waitFor();
   assert.equal(await tombstone.getByLabel("Действия комментария").count(), 0);
@@ -283,16 +281,21 @@ async function checkComments() {
 
   const rootRow = thread.locator(".comment-row").first();
   await rootRow.getByLabel("Действия комментария").click();
-  await action(page, "DELETE", root, 204, () => button(rootRow, "Удалить").click());
-  await thread.waitFor({ state: "detached" });
-  assert.equal(await page.getByText(foreignText, { exact: true }).count(), 0);
-  await page.getByRole("heading", { name: new RegExp(`^${initial.comment_count} `) }).waitFor();
-  assert.equal((await api(guest, videoPath)).comment_count, initial.comment_count);
-  await api(guest, replies, { status: 404 });
+  await action(page, "DELETE", root, 200, () => button(rootRow, "Удалить").click());
+  const retainedThread = page.locator(`.comment-thread:has(> #comment-${ownId})`);
+  await retainedThread.locator(`#comment-${ownId}`).getByText("Комментарий удалён").waitFor();
+  await retainedThread.getByText(foreignText, { exact: false }).waitFor();
+  const after = initial.comment_count + 1;
+  await page.getByRole("heading", { name: new RegExp(`^${after} `) }).waitFor();
+  assert.equal((await api(guest, videoPath)).comment_count, after);
+  const remaining = (await api(guest, replies)).items;
+  assert.equal(remaining.length, 2);
+  assert.equal(remaining[1].content, foreignText);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByText("Другая видимая ветка QA", { exact: true }).waitFor();
-  assert.equal(await thread.count(), 0);
-  console.log("Browser root and reply edit, validation, cancel, HTTP error recovery, edited badge, author-only action, tombstone, branch hiding and counters passed");
+  await retainedThread.getByRole("button", { name: /^Показать ответы/ }).click();
+  await retainedThread.getByText(foreignText, { exact: false }).waitFor();
+  console.log("Browser root and reply edit, validation, cancel, HTTP error recovery, edited badge, author-only action, tombstones and counters passed");
 }
 
 async function checkPlaylistRegression() {

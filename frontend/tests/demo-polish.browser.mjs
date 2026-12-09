@@ -22,13 +22,15 @@ const playlist = { id: "c657bc22-30ab-457c-9271-5c3d92ddb101", title: "Б".repea
   channel_id: user.channel_id, created_at: date };
 const second = { ...playlist, id: "c657bc22-30ab-457c-9271-5c3d92ddb102", title: "Второй плейлист" };
 const list = (items) => ({ items, next_cursor: null });
-const root = { id: "root", video_id: video.id, parent_id: null, reply_to_id: null, author: "root_author",
+const root = { id: "root", video_id: video.id, root_id: null, parent_id: null, reply_to_id: null, depth: 0,
+  author: "root_author", reply_to_author: null,
   deleted: false, content: "Исходный комментарий", reply_count: 2, created_at: date, updated_at: date };
-const firstReply = { ...root, id: "first-reply", parent_id: root.id, reply_to_id: root.id,
-  author: "reply_author", content: "Первый ответ", reply_count: 0 };
-const deleted = { ...firstReply, id: "removed", deleted: true, author: null, content: null };
-const orphan = { ...firstReply, id: "orphan", reply_to_id: deleted.id, content: "Ответ на удалённый комментарий" };
-let replies = [orphan, firstReply, deleted];
+const firstReply = { ...root, id: "first-reply", root_id: root.id, parent_id: root.id, reply_to_id: root.id, depth: 1,
+  author: "reply_author", reply_to_author: "root_author", content: "Первый ответ", reply_count: 0 };
+const deleted = { ...firstReply, id: "removed", deleted: true, author: null, reply_to_author: null, content: null, reply_count: 1 };
+const orphan = { ...firstReply, id: "orphan", parent_id: deleted.id, reply_to_id: deleted.id, depth: 2,
+  reply_to_author: null, content: "Ответ на удалённый комментарий" };
+let replies = [firstReply, deleted, orphan];
 let count = 12;
 const writes = [];
 let writeFailure = 503;
@@ -61,15 +63,16 @@ await page.route(`${origin}/**`, async (route) => {
     if (method === "POST") {
       const body = request.postDataJSON();
       const reply = { ...firstReply, id: "new", author: user.username, content: body.content,
-        reply_to_id: body.reply_to_id, created_at: "2026-12-01T10:01:00Z", updated_at: "2026-12-01T10:01:00Z" };
-      replies = [reply, ...replies];
+        parent_id: body.reply_to_id, reply_to_id: body.reply_to_id, reply_to_author: firstReply.author, depth: 2, created_at: "2026-12-01T10:01:00Z", updated_at: "2026-12-01T10:01:00Z" };
+      replies = [...replies, reply];
       return route.fulfill({ status: 201, json: reply });
     }
     return route.fulfill({ json: list(replies) });
   }
   if (method === "PATCH" && pathname === `${videoPath}/comments/new`) {
-    replies[0] = { ...replies[0], content: request.postDataJSON().content };
-    return route.fulfill({ json: replies[0] });
+    const updated = { ...replies.at(-1), content: request.postDataJSON().content };
+    replies = [...replies.slice(0, -1), updated];
+    return route.fulfill({ json: updated });
   }
   if (pathname === `/api/v1/channels/${user.username}`) return route.fulfill({ json: {
     id: user.channel_id, username: user.username, display_name: user.username, subscriber_count: 0, description: "",
