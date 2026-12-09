@@ -27,6 +27,25 @@
 плейлист с видео, чтобы сверить оформление счётчиков.
 [Swagger](http://localhost:18097/docs)
 
+## Многоуровневые обсуждения №14.3
+
+На отдельном Compose-проекте мигрируйте PostgreSQL до `0007_comment_threads`. В backend
+выполните `python -m pytest -q tests/test_social_postgres.py tests/test_postgres_foundation.py tests/test_foundation_http.py -k 'comment or foundation'`.
+Проверки охватывают предел 50, соседние ответы, обход постраничной выдачи после удаления
+узла курсора, видимость и заглушки, блокировки в конкурентных HTTP-операциях и публикацию Swagger.
+С миграцией ранее установленного демо сравните ID, связи со старым `reply_to_id`,
+даты, тексты и счётчики просмотров. После перезапуска PostgreSQL и повторного
+демосидинга повторите сравнение с мигрированным состоянием.
+
+В frontend запустите `node --test tests/commentThreads.test.mjs tests/api.test.mjs tests/social.test.mjs`
+и `npm run build`. Для Edge используйте `node frontend/tests/commentThreads.browser.mjs`.
+Передайте `CLONETUBE_THREADS_ORIGIN`, `CLONETUBE_THREADS_DEVTOOLS`,
+`CLONETUBE_THREADS_VIDEO` с UUID «Пластины Хладни» и, при необходимости,
+`CLONETUBE_THREADS_EVIDENCE` с каталогом скриншотов вне Git.
+Сценарий проверяет обе страницы ответов, черновик при переключении,
+сворачивание, предпочтение после reload, ширину 360 и 1920, тёмную тему,
+обычный текст, ответы и удаление с сохранением потомков. [ADR 008](adr/008-comment-threads.md)
+
 ## Гостевые просмотры в регрессии №17
 
 На выделенном стенде откройте один публичный ролик в двух вкладках чистого
