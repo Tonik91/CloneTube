@@ -76,22 +76,21 @@ def create_video(connection, channel):
     ).scalar_one()
 
 
-def create_comment(connection, video, user, *, parent=None, reply=None):
+def create_comment(connection, video, user, *, parent=None):
     return sql(
         connection,
         """
-        INSERT INTO public.comments (video_id, author_id, content, parent_id, reply_to_id)
-        VALUES (:video, :user, 'Test comment', :parent, :reply) RETURNING id
+        INSERT INTO public.comments (video_id, author_id, content, parent_id)
+        VALUES (:video, :user, 'Test comment', :parent) RETURNING id
         """,
         video=video,
         user=user,
         parent=parent,
-        reply=reply,
     ).scalar_one()
 
 
 def test_schema_has_single_current_head_and_all_subject_tables(engine):
-    assert expected_schema_heads() == {"0006_video_views"}
+    assert expected_schema_heads() == {"0007_comment_threads"}
     assert is_database_ready(engine, expected_schema_heads())
     assert set(inspect(engine).get_table_names(schema="public")) == TABLES
 
@@ -168,8 +167,8 @@ def test_delete_tombstone_constraints_and_relational_metadata_purge(connection):
     channel = create_channel(connection, owner)
     video, unrelated = create_video(connection, channel), create_video(connection, channel)
     root = create_comment(connection, video, recipient)
-    reply = create_comment(connection, video, owner, parent=root, reply=root)
-    create_comment(connection, video, recipient, parent=root, reply=reply)
+    reply = create_comment(connection, video, owner, parent=root)
+    create_comment(connection, video, recipient, parent=reply)
     surviving_comment = create_comment(connection, unrelated, recipient)
     parameters = dict(video=video, owner=owner, recipient=recipient, unrelated=unrelated)
     sql(connection, """
@@ -238,30 +237,40 @@ def test_delete_tombstone_constraints_and_relational_metadata_purge(connection):
     """, **parameters).scalar_one()
 
 
-def test_comments_link_only_to_live_comments_in_same_thread(connection):
+def test_comment_topology_and_depth_invariants(connection):
     user = create_user(connection)
-    video = create_video(connection, create_channel(connection, user))
-    parent = create_comment(connection, video, user)
-    reply = create_comment(connection, video, user, parent=parent, reply=parent)
-    create_comment(connection, video, user, parent=parent, reply=reply)
-    different_root = create_comment(connection, video, user)
+    channel = create_channel(connection, user)
+    video, other = create_video(connection, channel), create_video(connection, channel)
+    root = create_comment(connection, video, user)
+    target = root
+    for _ in range(50):
+        target = create_comment(connection, video, user, parent=target)
+    assert sql(connection, "SELECT depth FROM public.comments WHERE id = :id", id=target).scalar_one() == 50
+
+    with pytest.raises(IntegrityError) as too_deep, connection.begin_nested():
+        create_comment(connection, video, user, parent=target)
+    assert too_deep.value.orig.diag.constraint_name == "ck_comments_depth"
 
     with pytest.raises(IntegrityError) as unrelated, connection.begin_nested():
-        create_comment(connection, video, user, parent=different_root, reply=reply)
+        create_comment(connection, other, user, parent=target)
     assert unrelated.value.orig.diag.constraint_name == "ck_comments_thread"
 
-    with pytest.raises(IntegrityError) as reassigned, connection.begin_nested():
-        sql(
-            connection, "UPDATE public.comments SET reply_to_id = :parent WHERE id = :id",
-            parent=different_root, id=reply,
-        )
-    assert reassigned.value.orig.diag.constraint_name == "ck_comments_thread_immutable"
+    for forbidden_parent in (target, root):
+        with pytest.raises(IntegrityError) as reassigned, connection.begin_nested():
+            sql(connection, "UPDATE public.comments SET parent_id = :target WHERE id = :root",
+                target=forbidden_parent, root=root)
+        assert reassigned.value.orig.diag.constraint_name == "ck_comments_thread_immutable"
 
-    sql(
-        connection, "UPDATE public.comments SET content = NULL, deleted_at = now() WHERE id = :id", id=reply,
-    )
     with pytest.raises(IntegrityError), connection.begin_nested():
-        create_comment(connection, video, user, parent=parent, reply=reply)
+        sql(connection, """
+            INSERT INTO public.comments (id, video_id, author_id, content, parent_id)
+            VALUES (:id, :video, :user, 'Self', :id)
+        """, id=uuid4(), video=video, user=user)
+
+    sql(connection, "UPDATE public.comments SET content = NULL, deleted_at = now() WHERE id = :id", id=root)
+    with pytest.raises(IntegrityError), connection.begin_nested():
+        create_comment(connection, video, user, parent=root)
+    assert sql(connection, "SELECT live_subtree_size FROM public.comments WHERE id = :id", id=root).scalar_one() == 50
 
 
 def test_playlist_positions_are_deferred_until_transaction_check(connection):

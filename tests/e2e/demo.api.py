@@ -193,7 +193,12 @@ def collect(origin, accounts, slots=None, search_term=None):
             assert root["video_id"] == video_id and root["parent_id"] is None and not root["deleted"]
             replies = page(owner, path + f'/comments/{root["id"]}/replies', limit=100)
             assert len(replies) == root["reply_count"], root["id"]
-            assert all(reply["parent_id"] == root["id"] and not reply["deleted"] for reply in replies)
+            seen = {root["id"]: 0}
+            for reply in replies:
+                assert reply["id"] not in seen and reply["root_id"] == root["id"] and not reply["deleted"]
+                assert reply["parent_id"] == reply["reply_to_id"]
+                assert reply["depth"] == seen[reply["parent_id"]] + 1
+                seen[reply["id"]] = reply["depth"]
             threads[root["id"]] = {"root": root, "replies": replies}
         assert watch["comment_count"] == len(roots) + sum(len(item["replies"]) for item in threads.values())
         comments[video_id] = threads
@@ -231,12 +236,16 @@ def collect(origin, accounts, slots=None, search_term=None):
         assert any(not cards[key]["likes_count"] and not cards[key]["dislikes_count"] for key in public)
         assert {"LIKE", "DISLIKE"} <= {kind for viewers in reactions.values() for kind in viewers.values()}
         assert sum(len(threads) for threads in comments.values()) in range(40, 51)
-        assert sum(len(t["replies"]) for threads in comments.values() for t in threads.values()) in range(15, 21)
+        assert sum(len(t["replies"]) for threads in comments.values() for t in threads.values()) in range(25, 31)
         assert max(len(t["replies"]) for threads in comments.values() for t in threads.values()) >= 5
     else:
         assert sorted(map(len, grants.values())) == [0, 1]
-        assert 15 <= sum(1 + len(t["replies"]) for threads in comments.values() for t in threads.values()) <= 20
+        assert 25 <= sum(1 + len(t["replies"]) for threads in comments.values() for t in threads.values()) <= 30
         assert sum(bool(t["replies"]) for threads in comments.values() for t in threads.values()) >= 2
+    assert sum(
+        max((reply["depth"] for reply in thread["replies"]), default=0) > 3
+        for threads in comments.values() for thread in threads.values()
+    ) >= 2
     assert len({item["thumbnail_sha256"] for item in media.values()}) == len(visible)
     assert {item["audio"] for item in media.values()} == {True, False}
     highest_sizes = {tuple(map(int, item["sizes"][-1].split("x"))) for item in media.values()}
@@ -424,12 +433,16 @@ def verify_upgrade(snapshot, old):
         ), key
     for key, previous in old["grants"].items():
         assert snapshot["grants"][key] == previous, key
+    derived = {"reply_count", "root_id", "depth", "reply_to_author", "parent_id"}
     for key, threads in old["comments"].items():
         for thread_id, previous in threads.items():
             current = snapshot["comments"][key][thread_id]
-            assert without(current["root"], {"reply_count"}) == without(previous["root"], {"reply_count"})
+            assert without(current["root"], derived) == without(previous["root"], derived)
             replies = {item["id"]: item for item in current["replies"]}
-            assert all(replies[item["id"]] == item for item in previous["replies"]), thread_id
+            for item in previous["replies"]:
+                migrated = replies[item["id"]]
+                assert without(migrated, derived) == without(item, derived), thread_id
+                assert migrated["parent_id"] == item["reply_to_id"] and migrated["root_id"] == thread_id
     for key, previous in old["playlists"].items():
         current = snapshot["playlists"][key]
         assert without(current, {"items"}) == without(previous, {"items"}), key
@@ -471,7 +484,7 @@ def main():
     expected = manifest["profile"] == ("production" if args.production else "demo")
     assert expected, "Профиль манифеста отличается от профиля проверки"
     assert anon.request("/docs")[0] == "text/html"
-    assert anon.request("/openapi.json")["info"]["version"] == "0.4.0"
+    assert anon.request("/openapi.json")["info"]["version"] == "0.5.0"
     if args.production:
         assert len(accounts) == 1 and accounts[0]["role"] == "ADMIN"
         admin = Client(args.origin)

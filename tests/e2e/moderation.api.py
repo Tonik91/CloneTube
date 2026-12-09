@@ -117,14 +117,14 @@ def persisted_report(db, item):
 
 def check_schema(guest):
     schema = guest.request("/openapi.json")
-    assert schema["info"]["version"] == "0.4.0"
+    assert schema["info"]["version"] == "0.5.0"
     assert guest.request("/docs")[0] == "text/html"
     operations = {(path, method, operation["operationId"])
                   for path, methods in schema["paths"].items()
                   for method, operation in methods.items() if "operationId" in operation}
     assert len(operations) == 62, len(operations)
     assert REPORT_OPERATIONS <= operations
-    print("Swagger 0.4.0 публикует 62 операции, включая шесть операций модерации и управления ролями", flush=True)
+    print("Swagger 0.5.0 публикует 62 операции, включая шесть операций модерации и управления ролями", flush=True)
 
 
 def check_submission(guest, viewer, staff, admin, public, private, pending):

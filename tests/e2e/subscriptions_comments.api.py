@@ -69,14 +69,14 @@ def subscriptions(client, name, method):
 
 def check_schema(guest):
     schema = guest.request("/openapi.json")
-    assert schema["info"]["version"] == "0.4.0"
+    assert schema["info"]["version"] == "0.5.0"
     assert guest.request("/docs")[0] == "text/html"
     paths = schema["paths"]
     assert paths[CHANNELS]["get"]["operationId"] == "listSubscriptions"
     assert paths[FEED]["get"]["operationId"] == "listSubscriptionVideos"
     comment = "/videos/{video_id}/comments/{comment_id}"
     assert paths[comment]["patch"]["operationId"] == "updateComment"
-    print("Swagger publishes the three operationIds in OpenAPI 0.4.0", flush=True)
+    print("Swagger publishes the three operationIds in OpenAPI 0.5.0", flush=True)
 
 
 def check_subscriptions(database, guest, owner, viewer, other, names, videos, owner_channel, empty_channel, unrelated):
@@ -237,7 +237,7 @@ def check_comments(database, guest, owner, viewer, names, public, private, secon
     check_updated(conversation, edited_root, "Изменённый корень QA", 2)
     assert patch_comment(owner, root, edited_root["content"]) == edited_root
     edited_answer = patch_comment(viewer, answer, "Изменённый ответ QA")
-    check_updated(reply, edited_answer, "Изменённый ответ QA", 0)
+    check_updated(reply, edited_answer, "Изменённый ответ QA", 1)
     assert patch_comment(viewer, answer, edited_answer["content"]) == edited_answer
     assert guest.request(video)["comment_count"] == 4
 
@@ -245,26 +245,29 @@ def check_comments(database, guest, owner, viewer, names, public, private, secon
     owner.request(removed, method="DELETE", status=204)
     owner.request(removed, method="DELETE", status=204)
     assert patch_comment(owner, removed, "Восстановление", status=404) == guest_404
-    deleted = next(item for item in guest.request(replies)["items"] if item["id"] == removed_id)
-    assert (deleted["deleted"], deleted["author"], deleted["content"], deleted["reply_count"]) == (True, None, None, 0)
+    assert ids(guest.request(replies)) == [reply_id]
     assert guest.request(video)["comment_count"] == 3
     assert next(item for item in guest.request(comments)["items"] if item["id"] == root_id)["reply_count"] == 1
     post_comment(viewer, replies, "Ответ на удалённый ответ", removed_id, status=404)
     owner.request(root, method="DELETE", status=204)
     owner.request(root, method="DELETE", status=204)
+    assert guest.request(video)["comment_count"] == 2
+    tombstone = next(item for item in page(guest, comments)["items"] if item["id"] == root_id)
+    assert (tombstone["deleted"], tombstone["author"], tombstone["content"], tombstone["reply_count"]) == (True, None, None, 1)
+    assert ids(guest.request(replies)) == [reply_id]
+    assert patch_comment(owner, root, "Удалённый корень", status=404) == guest_404
+    assert patch_comment(viewer, answer, "Живой ответ")["content"] == "Живой ответ"
+    assert post_comment(viewer, replies, "Ответ на удалённый корень", root_id, status=404) == guest_404
+    assert database.query(
+        "SELECT m.content || ':' || u.username FROM public.comments m JOIN public.users u ON u.id=m.author_id "
+        f"WHERE m.id='{reply_id}' AND m.parent_id='{root_id}' AND m.deleted_at IS NULL;"
+    ) == f"Живой ответ:{names['viewer']}"
+    viewer.request(answer, method="DELETE", status=204)
     remaining = page(guest, comments, limit=1)
     assert ids(remaining) == [keep["id"]] and remaining["next_cursor"] is None
     assert guest.request(video)["comment_count"] == 1
     for actor in (owner, viewer, guest):
         assert actor.request(replies, status=404) == guest_404
-    assert patch_comment(owner, root, "Скрытый корень", status=404) == guest_404
-    assert patch_comment(viewer, answer, "Скрытый ответ", status=404) == guest_404
-    assert post_comment(viewer, replies, "Скрытая ветка", root_id, status=404) == guest_404
-    assert viewer.request(answer, method="DELETE", status=404) == guest_404
-    assert database.query(
-        "SELECT m.content || ':' || u.username FROM public.comments m JOIN public.users u ON u.id=m.author_id "
-        f"WHERE m.id='{reply_id}' AND m.parent_id='{root_id}' AND m.deleted_at IS NULL;"
-    ) == f"{edited_answer['content']}:{names['viewer']}"
 
     grant = f"/me/videos/{private}/grants/{names['viewer']}"
     owner.request(grant, method="PUT", status=204)
@@ -277,7 +280,7 @@ def check_comments(database, guest, owner, viewer, names, public, private, secon
     assert patch_comment(viewer, f"{restricted}/{acquired['id']}", "Доступ отозван", status=404) == guest_404
     assert viewer.request(restricted, status=404) == guest_404
     print("Comments: own root/reply edit, same text and timestamps, ACL and revoke, CSRF/Origin, "
-          "invalid body, separate tombstone, branch hidden and counters/persisted reply passed", flush=True)
+          "invalid body, tombstone, pruning, counters and persisted reply passed", flush=True)
 
 
 def check_races(database, guest, owner, viewer, video):
@@ -291,19 +294,22 @@ def check_races(database, guest, owner, viewer, video):
         answer = f"{comments}/{reply_id}"
         _, edited, posted = concurrent([
             lambda: owner.request(root, method="DELETE", status=204),
-            lambda: patch_comment(viewer, answer, "Конкурентное редактирование QA", status=(200, 404)),
+            lambda: patch_comment(viewer, answer, "Конкурентное редактирование QA"),
             lambda: post_comment(viewer, replies, "Конкурентное добавление QA", root_id, status=(201, 404)),
         ])
-        assert database.query(f"SELECT content FROM public.comments WHERE id='{reply_id}';") == (
-            "Предыдущий ответ QA" if edited.get("code") == "NOT_FOUND" else edited["content"]
-        )
+        assert database.query(f"SELECT content FROM public.comments WHERE id='{reply_id}';") == edited["content"]
         expected_count = 1 if posted.get("code") == "NOT_FOUND" else 2
-        assert int(database.query(f"SELECT count(*) FROM public.comments WHERE parent_id='{root_id}';")) == expected_count
-        assert root_id not in ids(guest.request(comments))
+        reply_ids = ids(guest.request(replies))
+        assert len(reply_ids) == expected_count and reply_ids[0] == reply_id
+        root_row = next(item for item in page(guest, comments)["items"] if item["id"] == root_id)
+        assert root_row["deleted"] and root_row["reply_count"] == expected_count
+        assert guest.request(f"/videos/{video}")["comment_count"] == start_count + expected_count
+        for item_id in reply_ids:
+            viewer.request(f"{comments}/{item_id}", method="DELETE", status=204)
         guest.request(replies, status=404)
         assert guest.request(f"/videos/{video}")["comment_count"] == start_count
-    print("Three competing real HTTP delete/create/edit rounds left all hidden replies consistent in PostgreSQL",
-          flush=True)
+    print("Three competing real HTTP delete/create/edit rounds preserved live replies and counters", flush=True)
+
 
 
 def main():

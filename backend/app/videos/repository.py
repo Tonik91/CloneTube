@@ -120,14 +120,8 @@ def get_watch_details(
                     WHERE video_id = v.id AND kind = 'LIKE') AS like_count,
                    (SELECT kind FROM public.video_reactions
                     WHERE video_id = v.id AND user_id = :viewer_id) AS my_reaction,
-                   (SELECT count(*) FROM public.comments AS m
-                    WHERE m.video_id = v.id AND m.deleted_at IS NULL AND (
-                        m.parent_id IS NULL OR EXISTS (
-                            SELECT 1 FROM public.comments AS root
-                            WHERE root.video_id = m.video_id AND root.id = m.parent_id
-                              AND root.parent_id IS NULL AND root.deleted_at IS NULL
-                        )
-                    )) AS comment_count,
+                   (SELECT COALESCE(sum(m.live_subtree_size), 0)::bigint FROM public.comments AS m
+                    WHERE m.video_id = v.id AND m.parent_id IS NULL AND m.live_subtree_size > 0) AS comment_count,
                    EXISTS (
                        SELECT 1 FROM public.reports AS r
                        WHERE r.video_id = v.id AND r.reporter_id = :viewer_id AND r.status = 'OPEN'

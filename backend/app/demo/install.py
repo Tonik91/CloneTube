@@ -12,6 +12,7 @@ from sqlalchemy.engine import Connection, Engine
 from app.commands.bootstrap import AUTHOR_SLOTS, Account
 from app.demo.catalog import CLIPS, LEGACY_CLIPS, NEW_CLIPS, Clip
 from app.demo.channel_art import seed_channel_art
+from app.demo.comment_threads import seed_demo_threads
 from app.demo.manifest import (
     EXPANDED_ACCOUNTS,
     DemoError,
@@ -171,6 +172,8 @@ def install(engine: Engine, storage: DemoStorage, accounts: list[Account], direc
             manifest, completed_version = open_installation(connection, accounts, directory, descriptor)
         if completed_version == manifest.version:
             _check_completed(engine, storage, manifest)
+            with engine.begin() as connection:
+                seed_demo_threads(connection, manifest)
             return
 
         usernames = {account.key: account.username for account in accounts}
@@ -196,3 +199,5 @@ def install(engine: Engine, storage: DemoStorage, accounts: list[Account], direc
                 finalize = finish_social if version == 1 else finish_expansion
                 finalize(connection, manifest, usernames)
         _check_completed(engine, storage, manifest, finished_now=True)
+        with engine.begin() as connection:
+            seed_demo_threads(connection, manifest)

@@ -151,7 +151,7 @@ def concurrent(operations):
 
 def check_schema(guest):
     schema = guest.request("/openapi.json")
-    assert schema["info"]["version"] == "0.4.0"
+    assert schema["info"]["version"] == "0.5.0"
     assert guest.request("/docs")[0] == "text/html"
     methods = {"get", "post", "patch", "put", "delete"}
     expected = {
@@ -176,7 +176,7 @@ def check_schema(guest):
     assert set(schema["components"]["schemas"]["Reactions"]["properties"]) == {
         "like_count", "my_reaction",
     }
-    print("Swagger 0.4.0 and social operation inventory passed", flush=True)
+    print("Swagger 0.5.0 and social operation inventory passed", flush=True)
 
 
 def check_reactions(owner, viewer, guest, video_id):
@@ -220,15 +220,16 @@ def check_reactions(owner, viewer, guest, video_id):
     print("Guest, CSRF/Origin, idempotent and concurrent reactions passed", flush=True)
 
 
-def check_comment_shape(comment, *, video, author, content, parent=None, target=None):
+def check_comment_shape(comment, *, video, author, content, root=None, parent=None, depth=0, recipient=None):
     assert set(comment) == {
-        "id", "video_id", "author", "content", "parent_id", "reply_to_id",
+        "id", "video_id", "author", "content", "root_id", "parent_id", "reply_to_id", "depth", "reply_to_author",
         "created_at", "updated_at", "deleted", "reply_count",
     }
     UUID(comment["id"])
     assert comment["video_id"] == video
     assert (comment["author"], comment["content"], comment["deleted"]) == (author, content, False)
-    assert (comment["parent_id"], comment["reply_to_id"]) == (parent, target)
+    assert (comment["root_id"], comment["parent_id"], comment["reply_to_id"]) == (root, parent, parent)
+    assert (comment["depth"], comment["reply_to_author"]) == (depth, recipient)
     assert datetime.fromisoformat(comment["created_at"]).tzinfo
     assert datetime.fromisoformat(comment["updated_at"]).tzinfo
     assert comment["reply_count"] == 0
@@ -270,20 +271,20 @@ def check_comments(owner, viewer, guest, owner_name, viewer_name, public, privat
         "content": "Ответ зрителя", "reply_to_id": first,
     }, status=201)
     reply_id = check_comment_shape(response, video=public, author=viewer_name,
-                                   content="Ответ зрителя", parent=first, target=first)
+                                   content="Ответ зрителя", root=first, parent=first, depth=1, recipient=owner_name)
     response = owner.request(replies, method="POST", data={
         "content": "Ответ автора", "reply_to_id": reply_id,
     }, status=201)
     nested_id = check_comment_shape(response, video=public, author=owner_name,
-                                    content="Ответ автора", parent=first, target=reply_id)
+                                    content="Ответ автора", root=first, parent=reply_id, depth=2, recipient=viewer_name)
     viewer.request(f"{comments}/{reply_id}/replies", method="POST", data={
-        "content": "Лишний уровень", "reply_to_id": reply_id,
+        "content": "Неверный корень", "reply_to_id": reply_id,
     }, status=422)
 
     first_replies = guest.request(replies + "?limit=1")
-    assert [item["id"] for item in first_replies["items"]] == [nested_id]
+    assert [item["id"] for item in first_replies["items"]] == [reply_id]
     reply_cursor = "?" + urlencode({"limit": 1, "cursor": first_replies["next_cursor"]})
-    assert [item["id"] for item in guest.request(replies + reply_cursor)["items"]] == [reply_id]
+    assert [item["id"] for item in guest.request(replies + reply_cursor)["items"]] == [nested_id]
     guest.request(comments + reply_cursor, status=422)
 
     viewer.request(f"{comments}/{first}", method="DELETE", status=404)
@@ -299,11 +300,17 @@ def check_comments(owner, viewer, guest, owner_name, viewer_name, public, privat
     viewer.request(replies, method="POST", data={"content": "Нет", "reply_to_id": reply_id}, status=404)
     for _ in range(2):
         owner.request(f"{comments}/{first}", method="DELETE", status=204)
+    rows = guest.request(comments)["items"]
+    assert [item["id"] for item in rows] == [second, first]
+    assert rows[-1]["deleted"] and rows[-1]["reply_count"] == 1
+    assert [item["id"] for item in guest.request(replies)["items"]] == [reply_id, nested_id]
+    viewer.request(f"{comments}/{reply_id}", method="DELETE", status=204)
+    assert guest.request(watch)["comment_count"] == 2
+    owner.request(f"{comments}/{nested_id}", method="DELETE", status=204)
     assert [item["id"] for item in guest.request(comments)["items"]] == [second]
     guest.request(replies, status=404)
-    viewer.request(f"{comments}/{reply_id}", method="DELETE", status=404)
     assert guest.request(watch)["comment_count"] == 1
-    print("Discussion, pagination, author/video checks, reply tombstone and hidden root passed", flush=True)
+    print("Discussion, pagination, author/video checks, tombstones and pruning passed", flush=True)
 
 
 def check_channel(owner, viewer, guest, owner_name, viewer_name, public, private, uploading):
@@ -780,9 +787,9 @@ def management_acceptance(args, fixture):
                   "sh", "/usr/local/bin/nginx-healthcheck"], timeout=10)
     schema = guest.request("/openapi.json")
     verbs = {"get", "post", "patch", "put", "delete"}
-    assert len(schema["paths"]) == 42
-    assert sum(len(verbs & set(item)) for item in schema["paths"].values()) == 54
-    assert len(schema["components"]["schemas"]) == 46
+    assert len(schema["paths"]) == 43
+    assert sum(len(verbs & set(item)) for item in schema["paths"].values()) == 56
+    assert len(schema["components"]["schemas"]) == 50
     assert set(schema["components"]["schemas"]["StudioVideo"]["required"]) == STUDIO_FIELDS
     tag = token_hex(5)
     names = [f"qa_{actor}_{tag}" for actor in ("owner", "viewer", "staff")]

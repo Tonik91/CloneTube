@@ -23,12 +23,12 @@ from test_postgres_foundation import TEST_PHC
 def social(application, engine, tracked_users):
     with engine.begin() as connection:
         actors = []
-        for _ in range(3):
+        for role in ("USER", "USER", "MODERATOR"):
             user_id = uuid4()
             username = f"user_{user_id.hex[:12]}"
             actor = accounts.create_account(
                 connection, email=f"{username}@example.test", username=username,
-                password_hash=TEST_PHC, user_id=user_id, role="USER",
+                password_hash=TEST_PHC, user_id=user_id, role=role,
             )
             token = security.new_browser_token()
             accounts.replace_session(connection, user_id, security.token_hash(token), None)
@@ -107,70 +107,200 @@ def test_comment_threads_tombstones_order_and_authorization(application, social,
         private_root = post(author, owner_headers, "another video", private + "/comments")
         branch = f"{path}/{root['id']}/replies"
         reply = post(reader, reader_headers, "first reply", branch, reply_to_id=root["id"])
-        flat = post(reader, reader_headers, "reply to reply", branch, reply_to_id=reply["id"])
-        assert flat["parent_id"] == root["id"] and flat["reply_to_id"] == reply["id"]
-        assert flat["reply_count"] == 0 and flat["author"] == viewer.username
+        nested = post(reader, reader_headers, "reply to reply", branch, reply_to_id=reply["id"])
+        sibling = post(author, owner_headers, "sibling reply", branch, reply_to_id=root["id"])
+        assert nested["parent_id"] == nested["reply_to_id"] == reply["id"]
+        assert nested["root_id"] == root["id"] and nested["depth"] == 2
+        assert nested["reply_count"] == 0 and nested["reply_to_author"] == viewer.username
         assert reader.get(f"{path}/{reply['id']}/replies").status_code == 404
-        for target, problem in ((another, 422), (private_root, 404)):
+        for target, status in ((another, 422), (private_root, 404)):
             response = reader.post(branch, headers=reader_headers,
                                    json={"content": "invalid branch", "reply_to_id": target["id"]})
-            assert response.status_code == problem, response.text
+            assert response.status_code == status, response.text
 
         roots = reader.get(path, params={"limit": 1}).json()
         assert [item["id"] for item in roots["items"]] == [another["id"]]
         root_cursor = roots["next_cursor"]
         roots = reader.get(path, params={"limit": 1, "cursor": root_cursor}).json()
         assert [item["id"] for item in roots["items"]] == [root["id"]]
-        assert roots["items"][0]["reply_count"] == 2
-        assert roots["next_cursor"] is None
+        assert roots["items"][0]["reply_count"] == 3 and roots["next_cursor"] is None
         assert author.get(path, params={"cursor": root_cursor}).status_code == 422
         assert reader.get(branch, params={"cursor": root_cursor}).status_code == 422
         replies = reader.get(branch, params={"limit": 1}).json()
-        assert [item["id"] for item in replies["items"]] == [flat["id"]]
-        replies = reader.get(branch, params={"cursor": replies["next_cursor"]}).json()
         assert [item["id"] for item in replies["items"]] == [reply["id"]]
+        assert replies["items"][0]["reply_count"] == 1
+        replies = reader.get(branch, params={"cursor": replies["next_cursor"]}).json()
+        assert [item["id"] for item in replies["items"]] == [nested["id"], sibling["id"]]
 
         root_url = f"{path}/{root['id']}"
         assert_problem(reader.delete(root_url, headers=reader_headers), 404, "NOT_FOUND")
-        wrong_video = f"{private}/comments/{root['id']}"
-        assert_problem(author.delete(wrong_video, headers=owner_headers), 404, "NOT_FOUND")
-        assert reader.get(public).json()["comment_count"] == 4
+        assert_problem(author.delete(f"{private}/comments/{root['id']}", headers=owner_headers), 404, "NOT_FOUND")
+        assert reader.get(public).json()["comment_count"] == 5
 
         reply_url = f"{path}/{reply['id']}"
         for _ in range(2):
             assert reader.delete(reply_url, headers=reader_headers).status_code == 204
-        removed = reader.get(branch).json()["items"][1]
-        assert removed["id"] == reply["id"] and removed["deleted"]
-        assert removed["author"] is removed["content"] is None
-        assert removed["parent_id"] == root["id"] and removed["reply_to_id"] == root["id"]
-        assert reader.get(path).json()["items"][1]["reply_count"] == 1
-        assert reader.get(public).json()["comment_count"] == 3
+        removed, descendant, _ = reader.get(branch).json()["items"]
+        assert removed["id"] == reply["id"] and removed["deleted"] and removed["reply_count"] == 1
+        assert removed["author"] is removed["content"] is removed["reply_to_author"] is None
+        assert removed["parent_id"] == removed["reply_to_id"] == root["id"]
+        assert descendant["id"] == nested["id"] and descendant["reply_to_author"] is None
+        assert reader.get(public).json()["comment_count"] == 4
         assert_problem(
             reader.post(branch, headers=reader_headers, json={"content": "deleted target", "reply_to_id": reply["id"]}),
             404, "NOT_FOUND",
         )
 
         for _ in range(2):
-            deleted = author.delete(root_url, headers=owner_headers)
-            assert deleted.status_code == 204 and deleted.content == b""
-        assert reader.get(path, params={"limit": 1}).json() == {"items": [another], "next_cursor": None}
-        assert reader.get(path, params={"cursor": root_cursor}).json() == {"items": [], "next_cursor": None}
+            assert author.delete(root_url, headers=owner_headers).status_code == 204
+        root_page = reader.get(path, params={"cursor": root_cursor}).json()
+        tombstone, = root_page["items"]
+        assert tombstone["id"] == root["id"] and tombstone["deleted"] and tombstone["reply_count"] == 2
+        assert tombstone["content"] is tombstone["author"] is tombstone["reply_to_author"] is None
+        assert reader.get(public).json()["comment_count"] == 3
+        new = post(reader, reader_headers, "still open", branch, reply_to_id=nested["id"])
+        nested_url = f"{path}/{nested['id']}"
+        edited = reader.patch(nested_url, headers=reader_headers, json={"content": "still editable"})
+        assert edited.status_code == 200 and edited.json()["content"] == "still editable"
+
+        new_url = f"{path}/{new['id']}"
+        result = reader.delete(new_url, headers=reader_headers, params={"include_changes": "true"})
+        assert result.status_code == 200
+        assert result.json()["items"] == [
+            {"id": new["id"], "deleted": True, "reply_count": 0},
+            {"id": nested["id"], "deleted": False, "reply_count": 0},
+            {"id": reply["id"], "deleted": True, "reply_count": 1},
+            {"id": root["id"], "deleted": True, "reply_count": 2},
+        ]
+        assert reader.delete(nested_url, headers=reader_headers).status_code == 204
+        assert [item["id"] for item in reader.get(branch).json()["items"]] == [sibling["id"]]
+        assert author.delete(f"{path}/{sibling['id']}", headers=owner_headers).status_code == 204
+        assert reader.get(path).json() == {"items": [another], "next_cursor": None}
         assert_problem(reader.get(branch), 404, "NOT_FOUND")
         assert reader.get(public).json()["comment_count"] == 1
-        denied = reader.post(branch, headers=reader_headers,
-                             json={"content": "closed thread", "reply_to_id": flat["id"]})
-        assert_problem(denied, 404, "NOT_FOUND")
-        for item in (reply, flat):
-            assert_problem(reader.delete(f"{path}/{item['id']}", headers=reader_headers), 404, "NOT_FOUND")
-        assert_problem(reader.patch(f"{path}/{flat['id']}", headers=reader_headers, json={"content": "hidden"}),
-                       404, "NOT_FOUND")
+        for url in (branch, f"{path}/{uuid4()}/replies"):
+            assert_problem(reader.post(url, headers=reader_headers, json={
+                "content": "pruned branch", "reply_to_id": another["id"],
+            }), 404, "NOT_FOUND")
         with engine.connect() as connection:
             retained = connection.execute(text("""
-                SELECT author_id, content, parent_id, reply_to_id, deleted_at FROM public.comments WHERE id = :id
-            """), {"id": flat["id"]}).mappings().one()
-        assert retained["author_id"] == viewer.id and retained["content"] == flat["content"]
-        assert str(retained["parent_id"]) == root["id"] and str(retained["reply_to_id"]) == reply["id"]
-        assert retained["deleted_at"] is None
+                SELECT author_id, content, parent_id, root_id, deleted_at FROM public.comments WHERE id = :id
+            """), {"id": nested["id"]}).mappings().one()
+        assert retained["author_id"] == viewer.id and retained["content"] is None and retained["deleted_at"]
+        assert str(retained["root_id"]) == root["id"] and str(retained["parent_id"]) == reply["id"]
+
+
+def test_comment_reply_limit_and_keyset_pages_have_constant_query_count(application, social, engine):
+    ((owner, token), _, _), (public, _) = social
+    video_id = UUID(public.rsplit("/", 1)[-1])
+    path = public + "/comments"
+    with browser(application, token) as client:
+        headers = csrf(client)
+        root = client.post(path, headers=headers, json={"content": "Depth root"}).json()
+        root_id = UUID(root["id"])
+        branch = f"{path}/{root_id}/replies"
+        previous = root["id"]
+        chain = []
+        for depth in range(1, 51):
+            response = client.post(branch, headers=headers, json={
+                "content": f"Depth {depth}", "reply_to_id": previous,
+            })
+            assert response.status_code == 201, response.text
+            node = response.json()
+            assert node["depth"] == depth and node["parent_id"] == previous
+            chain.append(node["id"])
+            previous = node["id"]
+
+        over_limit = client.post(branch, headers=headers, json={"content": "Depth 51", "reply_to_id": previous})
+        assert_problem(over_limit, 422, "INVALID_INPUT")
+        assert "50" in over_limit.json()["message"]
+
+        with engine.begin() as connection:
+            rows = [comments.add_comment(connection, video_id, owner.id, f"Sibling {i}", root_id, root_id)
+                    for i in range(55)]
+        assert all(row["depth"] == 1 for row in rows)
+        sibling_ids = [str(row["id"]) for row in rows]
+
+        first = client.get(branch, params={"limit": 50}).json()
+        assert [node["id"] for node in first["items"]] == chain
+        cursor = first["next_cursor"]
+        assert cursor
+        assert client.delete(f"{path}/{chain[-1]}", headers=headers).status_code == 204
+        added = client.post(branch, headers=headers, json={"content": "Later sibling", "reply_to_id": root["id"]}).json()
+
+        remaining = []
+        while cursor:
+            response = client.get(branch, params={"limit": 11, "cursor": cursor})
+            assert response.status_code == 200
+            page = response.json()
+            assert 0 < len(page["items"]) <= 11
+            remaining.extend(node["id"] for node in page["items"])
+            cursor = page["next_cursor"]
+        assert remaining == [*sibling_ids, added["id"]]
+        assert len(set(chain + remaining)) == 106
+
+        query_sizes = []
+
+        def observe(*_):
+            query_sizes.append(1)
+
+        with engine.connect() as connection:
+            event.listen(connection, "before_cursor_execute", observe)
+            for size in (1, 21, 100):
+                query_sizes.clear()
+                records = comments.list_comments(connection, video_id, owner.id, root_id, size, None)
+                assert len(records) == size
+                assert len(query_sizes) == 1
+
+
+def test_private_and_hidden_comment_threads_obey_access_and_csrf(application, social, engine):
+    ((owner, owner_token), (viewer, viewer_token), (staff, staff_token)), (_, private) = social
+    private_id = UUID(private.rsplit("/", 1)[-1])
+    with browser(application, owner_token) as author, browser(application, viewer_token) as reader, \
+         browser(application, staff_token) as moderator, TestClient(application, base_url=ORIGIN) as guest:
+        headers = csrf(author)
+        collections = private + "/comments"
+        root = author.post(collections, headers=headers, json={"content": "Private text"}).json()
+        root_url = collections + "/" + root["id"]
+        replies = root_url + "/replies"
+        original = {"content": "A reply", "reply_to_id": root["id"]}
+
+        assert_problem(guest.get(collections), 404, "NOT_FOUND")
+        assert_problem(guest.get(replies), 404, "NOT_FOUND")
+        assert_problem(guest.post(replies, json=original), 401, "UNAUTHENTICATED")
+        assert_problem(author.post(replies, json=original), 403, "FORBIDDEN")
+        assert_problem(author.delete(root_url, params={"include_changes": True}), 403, "FORBIDDEN")
+        for client in (reader, moderator):
+            assert_problem(client.get(collections), 404, "NOT_FOUND")
+            assert_problem(client.get(replies), 404, "NOT_FOUND")
+            assert_problem(client.post(replies, headers=csrf(client), json=original), 404, "NOT_FOUND")
+
+        with engine.begin() as connection:
+            connection.execute(text("""
+                INSERT INTO public.video_access_grants (video_id, user_id) VALUES (:video, :viewer), (:video, :staff)
+            """), dict(video=private_id, viewer=viewer.id, staff=staff.id))
+        assert moderator.get(replies).json() == {"items": [], "next_cursor": None}
+        reply = reader.post(replies, headers=csrf(reader), json=original)
+        assert reply.status_code == 201
+        assert_problem(moderator.delete(root_url, headers=csrf(moderator), params={"include_changes": True}),
+                       404, "NOT_FOUND")
+        assert author.delete(root_url, headers=headers, params={"include_changes": True}).json() == {
+            "items": [{"id": root["id"], "deleted": True, "reply_count": 1}],
+        }
+        live_reply = reader.get(replies).json()["items"][0]
+        assert live_reply["reply_to_author"] is None and live_reply["content"] == original["content"]
+
+        with engine.begin() as connection:
+            connection.execute(text("UPDATE public.videos SET moderation = 'HIDDEN' WHERE id = :video"),
+                               {"video": private_id})
+        reply_url = collections + "/" + live_reply["id"]
+        for client in (author, reader, moderator):
+            token = csrf(client)
+            for url in (collections, replies, private):
+                assert_problem(client.get(url), 404, "NOT_FOUND")
+            assert_problem(client.post(replies, headers=token, json=original), 404, "NOT_FOUND")
+            assert_problem(client.patch(reply_url, headers=token, json={"content": "hidden edit"}), 404, "NOT_FOUND")
+            assert_problem(client.delete(reply_url, headers=token, params={"include_changes": True}), 404, "NOT_FOUND")
 
 
 def test_comment_edits_require_live_authorized_target_and_preserve_identity(application, social):
@@ -273,25 +403,25 @@ def test_root_delete_serializes_against_reply_creation_and_edit(
                 pending_reply = workers.submit(reader.post, branch_url, headers=reader_headers, json={
                     "content": "New reply", "reply_to_id": root["id"],
                 })
-                wait_for_lock(engine, "SELECT id, parent_id,%FROM public.comments%", expected=2)
+                wait_for_lock(engine, "SELECT id FROM public.comments WHERE video_id = %FOR NO KEY UPDATE%", expected=2)
                 assert not pending_edit.done() and not pending_reply.done()
             else:
                 comments.update_comment(connection, video_id, reply_id, viewer.id, "After")
                 comments.add_comment(connection, video_id, viewer.id, "New reply", root_id, root_id)
                 pending_delete = workers.submit(author.delete, root_url, headers=owner_headers)
-                wait_for_lock(engine, "SELECT id, parent_id, deleted_at, content FROM public.comments%")
+                wait_for_lock(engine, "SELECT id FROM public.comments WHERE video_id = %FOR NO KEY UPDATE%")
                 assert not pending_delete.done()
 
         if root_deleted_first:
-            assert_problem(pending_edit.result(timeout=4), 404, "NOT_FOUND")
+            assert pending_edit.result(timeout=4).status_code == 200
             assert_problem(pending_reply.result(timeout=4), 404, "NOT_FOUND")
-            expected = ["Before"]
+            expected = ["After"]
         else:
             assert pending_delete.result(timeout=4).status_code == 204
             expected = ["After", "New reply"]
 
-        assert_problem(reader.get(branch_url), 404, "NOT_FOUND")
-        assert reader.get(public).json()["comment_count"] == 0
+        assert reader.get(branch_url).status_code == 200
+        assert reader.get(public).json()["comment_count"] == len(expected)
         with engine.connect() as connection:
             retained = connection.execute(text("""
                 SELECT content FROM public.comments
@@ -400,7 +530,7 @@ def test_subscription_pages_scope_order_filtering_and_query_count(application, s
         username = f"user_{user_id.hex[:12]}"
         secondary = accounts.create_account(
             connection, email=f"{username}@example.test", username=username,
-            password_hash=TEST_PHC, user_id=user_id, role="USER",
+            password_hash=TEST_PHC, user_id=user_id, role=role,
         )
         tracked_users.append(user_id)
 

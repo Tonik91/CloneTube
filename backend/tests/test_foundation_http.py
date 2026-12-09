@@ -66,7 +66,7 @@ def runtime(monkeypatch, tmp_path):
 async def test_swagger_serves_approved_contract_with_connected_api_routes(client):
     raw_contract = main.CONTRACT_PATH.read_bytes()
     assert hashlib.sha256(raw_contract).hexdigest() == (
-        "6e043960309e5aa37bd4b50d7f159f25ed1698f44685845dd80b819a33348855"
+        "3cd0771086da1f5c6c6320b97397a35c0d1e73730a4202253f2ca66eaf7be2ac"
     )
 
     schema = await client.get("/openapi.json")
@@ -74,7 +74,7 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
 
     assert schema.status_code == 200
     assert schema.json() == yaml.safe_load(raw_contract)
-    assert schema.json()["info"]["version"] == "0.4.0"
+    assert schema.json()["info"]["version"] == "0.5.0"
     assert schema.json()["servers"] == [{"url": "/api/v1"}]
     methods = {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
     published = {
@@ -106,7 +106,7 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
 
 async def test_live_and_ready_need_independent_checks(client, runtime, monkeypatch):
     def database_is_current(engine, heads):
-        assert heads == {"0006_video_views"}
+        assert heads == {"0007_comment_threads"}
         assert engine.url.username == "clonetube_app"
         return True
 

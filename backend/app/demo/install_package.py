@@ -15,6 +15,7 @@ from app.channels.repository import change_subscription
 from app.comments.repository import add_comment
 from app.commands.bootstrap import Account
 from app.demo.channel_art import publish_channel_art
+from app.demo.comment_threads import seed_demo_threads
 from app.demo.install import (
     CODEC_BATCH_SIZE, CODEC_COOLDOWN_SECONDS, WAIT_SECONDS,
     _validate_accounts, installation_lock, prepare_clip,
@@ -245,6 +246,8 @@ def install_package(
                 if row["status"] == "READY":
                     verify_publication(connection, storage, row, thumbnail_sha=catalogue.files[video.thumbnail].sha256)
                     verified.append((video.key, slot.id, owner))
+        with engine.begin() as connection:
+            seed_demo_threads(connection, manifest)
         with engine.begin() as connection:
             for key, video_id, owner in sorted(verified, key=lambda clip: clip[1]):
                 seed_view_history(connection, key, video_id, owner)

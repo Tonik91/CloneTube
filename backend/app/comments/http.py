@@ -1,14 +1,17 @@
-"""HTTP routes for root comments and flat replies."""
+"""HTTP routes for discussion roots and paged comment threads."""
 
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.auth.http import Viewer, parse_json, require_mutation
 from app.auth.repository import Actor
 from app.comments import repository
+from app.comments.cursor import decode_reply_cursor, encode_reply_cursor
 from app.videos.cursor import decode_cursor, encode_cursor
 from app.videos.repository import lock_watchable_video
 
@@ -46,15 +49,16 @@ async def read_reply(request: Request) -> ReplyInput:
 
 def page(
     request: Request, video_id: UUID, viewer: UUID | None,
-    limit: int, token: str | None, parent_id: UUID | None = None,
+    limit: int, token: str | None, root_id: UUID | None = None,
 ):
     key = request.app.state.auth.csrf_key
-    operation = "listComments" if parent_id is None else "listReplies"
-    scope = f"{operation}-v1:{video_id}:{parent_id}:{viewer}".encode("ascii")
+    scope = (f"listComments-v1:{video_id}:None:{viewer}" if root_id is None
+             else f"listReplies-v2:{video_id}:{root_id}:{viewer}").encode("ascii")
     try:
-        after = decode_cursor(key, scope, token) if token else None
+        decode = decode_cursor if root_id is None else decode_reply_cursor
+        after = decode(key, scope, token) if token else None
         with request.app.state.engine.connect() as connection:
-            items = repository.list_comments(connection, video_id, viewer, parent_id, limit + 1, after)
+            items = repository.list_comments(connection, video_id, viewer, root_id, limit + 1, after)
     except ValueError as error:
         raise HTTPException(422) from error
     except repository.CommentNotFound:
@@ -64,7 +68,8 @@ def page(
     if len(items) > limit:
         items.pop()
         last = items[-1]
-        next_cursor = encode_cursor(key, scope, last["created_at"], last["id"])
+        next_cursor = (encode_cursor(key, scope, last["created_at"], last["id"]) if root_id is None
+                       else encode_reply_cursor(key, scope, last["id"]))
     return {"items": items, "next_cursor": next_cursor}
 
 
@@ -82,15 +87,17 @@ def list_replies(request: Request, video_id: UUID, comment_id: UUID, viewer: Vie
 
 def create(
     request: Request, video_id: UUID, actor: Actor, content: str,
-    parent_id: UUID | None = None, reply_to_id: UUID | None = None,
+    root_id: UUID | None = None, parent_id: UUID | None = None,
 ):
     try:
         with request.app.state.engine.begin() as connection:
             if not lock_watchable_video(connection, video_id, actor.id):
                 raise HTTPException(404)
-            return repository.add_comment(connection, video_id, actor.id, content, parent_id, reply_to_id)
+            return repository.add_comment(connection, video_id, actor.id, content, root_id, parent_id)
     except repository.CommentNotFound:
         raise HTTPException(404) from None
+    except repository.DepthLimit:
+        raise HTTPException(422, detail=f"Максимальная глубина обсуждения — {repository.MAX_DEPTH} уровней ответов.") from None
     except repository.InvalidThread:
         raise HTTPException(422) from None
 
@@ -120,12 +127,17 @@ def update_comment(request: Request, video_id: UUID, comment_id: UUID, actor: Ve
 
 
 @router.delete("/{video_id}/comments/{comment_id}", status_code=204, operation_id="deleteComment")
-def delete_comment(request: Request, video_id: UUID, comment_id: UUID, actor: VerifiedActor):
+def delete_comment(request: Request, video_id: UUID, comment_id: UUID, actor: VerifiedActor,
+                   include_changes: bool = False):
     try:
         with request.app.state.engine.begin() as connection:
             if not lock_watchable_video(connection, video_id, actor.id):
                 raise HTTPException(404)
-            repository.delete_comment(connection, video_id, comment_id, actor.id)
+            changes = repository.delete_comment(
+                connection, video_id, comment_id, actor.id, include_changes=include_changes,
+            )
     except repository.CommentNotFound:
         raise HTTPException(404) from None
+    if changes is not None:
+        return JSONResponse(jsonable_encoder({"items": changes}))
     return Response(status_code=204)
