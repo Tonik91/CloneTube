@@ -1,3 +1,5 @@
+import { parseAccountPreferences } from "./preferenceModel";
+import type { AccountPreferences } from "./preferenceModel";
 import { guestViewBootstrap } from "./player/guestViewBootstrap";
 const API = "/api/v1";
 
@@ -116,7 +118,7 @@ export type SubscriptionChannel = { channel: Channel & { subscribed: true }; vid
 export type SubscriptionChannelPage = { items: SubscriptionChannel[]; next_cursor: string | null };
 type StudioPage = { items: StudioVideo[]; next_cursor: string | null };
 type GrantPage = { items: Grant[]; next_cursor: string | null };
-type Credentials = { username: string; email: string; password: string };
+type Credentials = { username: string; email: string; password: string; preferences?: AccountPreferences };
 type Login = { identifier: string; password: string };
 
 const httpMessages: Record<number, string> = {
@@ -178,6 +180,20 @@ function mutationJson(body: object, token: string, method = "POST"): RequestInit
 
 export function getMe(signal?: AbortSignal) {
   return json<User>("/me", { signal });
+}
+
+export async function getAccountPreferences(accountId: string, signal: AbortSignal) {
+  return parseAccountPreferences(await json<unknown>("/me/preferences", {
+    headers: { "X-Preferences-Account": accountId }, signal,
+  }));
+}
+
+export async function saveAccountPreferences(accountId: string, values: AccountPreferences, signal: AbortSignal) {
+  const options = mutationJson(values, await csrfToken(signal), "PUT");
+  signal.throwIfAborted();
+  const headers = new Headers(options.headers);
+  headers.set("X-Preferences-Account", accountId);
+  await request("/me/preferences", { ...options, headers, signal });
 }
 
 export function listVideos(query: string, cursor: string | null, signal: AbortSignal, limit = 20, channelId?: string) {
@@ -295,15 +311,16 @@ export function listSubscriptionVideos(cursor: string | null, signal: AbortSigna
   return json<VideoPage>(`/me/subscriptions/videos?${pageQuery(cursor)}`, { signal });
 }
 
-export async function updateChannel(patch: ChannelPatch) {
-  return json<Channel>("/me/channel", mutationJson(patch, await csrfToken(), "PATCH"));
+export async function updateChannel(patch: ChannelPatch, signal?: AbortSignal) {
+  return json<Channel>("/me/channel", { ...mutationJson(patch, await csrfToken(signal), "PATCH"), signal });
 }
 
-export async function uploadChannelImage(kind: ChannelImage, file: File) {
+export async function uploadChannelImage(kind: ChannelImage, file: File, signal?: AbortSignal) {
   return json<Channel>(`/me/channel/${kind}`, {
     method: "PUT",
-    headers: { "X-CSRF-Token": await csrfToken(), "Content-Type": file.type },
+    headers: { "X-CSRF-Token": await csrfToken(signal), "Content-Type": file.type },
     body: file,
+    signal,
   });
 }
 

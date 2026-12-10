@@ -3,8 +3,10 @@ import type { Comment, CommentChange } from "./api";
 export const MAX_COMMENT_DEPTH = 50;
 const MAX_INDENT = 3;
 
-export function commentTree(rootId: string, items: Comment[], collapsed: ReadonlySet<string>) {
-  const children = new Map<string, Comment[]>();
+export function commentTree<T extends Pick<Comment, "id" | "parent_id">>(
+  rootId: string, items: readonly T[], collapsed: ReadonlySet<string>,
+) {
+  const children = new Map<string, T[]>();
   for (const item of items) {
     if (!item.parent_id) continue;
     const siblings = children.get(item.parent_id) ?? [];
@@ -13,7 +15,7 @@ export function commentTree(rootId: string, items: Comment[], collapsed: Readonl
   }
 
   type Row = {
-    item: Comment;
+    item: T;
     indent: number;
     hidden: boolean;
     through: number[];

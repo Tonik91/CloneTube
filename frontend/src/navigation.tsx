@@ -90,8 +90,12 @@ export function channelUsername(pathname: string) {
   return /^\/channel\/([a-z0-9_]{3,32})\/?$/.exec(pathname)?.[1];
 }
 
-export function channelUrl(username: string, playlists = false) {
-  return `/channel/${encodeURIComponent(username)}${playlists ? "?tab=playlists" : ""}`;
+export function channelUrl(username: string, playlists = false, edit = false) {
+  const path = `/channel/${encodeURIComponent(username)}`;
+  const parameters = new URLSearchParams();
+  if (playlists) parameters.set("tab", "playlists");
+  if (edit) parameters.set("edit", "1");
+  return parameters.size ? `${path}?${parameters}` : path;
 }
 
 export function searchUrl(query: string) {
@@ -108,15 +112,16 @@ export function safeReturnPath(candidate: string | null) {
   const videoId = watchId(url.pathname);
   if (videoId) return watchUrl(videoId, playlistRoute(url, true));
   const username = channelUsername(url.pathname);
-  if (username) return channelUrl(username, url.searchParams.get("tab") === "playlists");
+  if (username) return channelUrl(username, url.searchParams.get("tab") === "playlists", url.searchParams.get("edit") === "1");
   const playlist = playlistRoute(url);
   if (playlist) return playlistUrl(playlist);
   if (url.pathname === "/moderation" || url.pathname === "/moderation/") {
     const status = url.searchParams.get("status");
     return status === "RESOLVED" || status === "DISMISSED" ? `/moderation?status=${status}` : "/moderation";
   }
+  if (url.pathname === "/settings/") return "/settings";
   if (url.pathname === "/admin/roles/") return "/admin/roles";
-  if (["/subscriptions", "/shared-videos", "/playlists", "/admin/roles"].includes(url.pathname)) return url.pathname;
+  if (["/subscriptions", "/shared-videos", "/playlists", "/admin/roles", "/settings"].includes(url.pathname)) return url.pathname;
   return "/";
 }
 

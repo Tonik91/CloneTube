@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent, RefObject } from "react";
+import type { FormEvent } from "react";
 import { errorMessage, getChannel, getMe, hasStatus, logout } from "./api";
 import type { User } from "./api";
 import { AdminRoles } from "./AdminRoles";
@@ -15,44 +15,11 @@ import { Studio } from "./Studio";
 import { SubscriptionFeed, SubscriptionSidebar, Subscriptions, useSubscribedChannels } from "./Subscriptions";
 import { SubscriptionChanged } from "./subscriptionState";
 import { Catalog, EmptyState, Watch } from "./VideoPages";
+import { preferencesStore, usePreferences } from "./preferences";
+import { SettingsPage } from "./SettingsPage";
 
 type Account = User | "checking" | null;
-type Theme = "system" | "light" | "dark";
-
-function ThemeSetting({ menuRef }: { menuRef: RefObject<HTMLDetailsElement | null> }) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof document === "undefined") return "system";
-    const current = document.documentElement.dataset.theme;
-    return current === "light" || current === "dark" ? current : "system";
-  });
-  function changeTheme(choice: Theme) {
-    setTheme(choice);
-    if (choice === "system") delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = choice;
-    try {
-      if (choice === "system") localStorage.removeItem("clonetube-theme");
-      else localStorage.setItem("clonetube-theme", choice);
-    } catch {
-      // Theme still applies if the browser has disabled storage.
-    }
-  }
-
-  const choices = [
-    ["system", "Как в системе", "monitor"],
-    ["light", "Светлая", "sun"],
-    ["dark", "Тёмная", "appearance"],
-  ] as const;
-  return <details className="profile-menu theme-menu" name="header-popover" ref={menuRef}>
-    <summary className="icon-button" aria-label="Настройки оформления" title="Оформление">
-      <Icon name={choices.find(([choice]) => choice === theme)![2]} />
-    </summary>
-    <div className="profile-popover theme-popover" role="group" aria-label="Оформление">
-      {choices.map(([choice, label, icon]) =>
-        <button key={choice} type="button" className="button button-plain" aria-pressed={theme === choice}
-          onClick={() => changeTheme(choice)}><Icon name={icon} />{label}</button>)}
-    </div>
-  </details>;
-}
+const SESSION_CHECK_TIMEOUT_MS = 5000;
 
 const navItems = [
   { href: "/", label: "Главная", icon: "home" },
@@ -89,11 +56,15 @@ export function App() {
   const desktop = useDesktopLayout();
   const toggle = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
-  const themeMenu = useRef<HTMLDetailsElement>(null);
   const main = useRef<HTMLElement>(null);
   const previousPath = useRef(location);
   const accountRequest = useRef<AbortController>(null);
   const user = account === "checking" ? null : account;
+  const { preferences, ready } = usePreferences();
+  const changeAccount = useCallback((authenticated: User | null) => {
+    void preferencesStore.setAccount(authenticated?.id ?? null);
+    setAccount(authenticated);
+  }, []);
   const accountName = user?.username;
   const [profileAvatar, setProfileAvatar] = useState<{ username: string; source: string | null }>();
   const avatarRevision = useRef(0);
@@ -139,14 +110,15 @@ export function App() {
     accountRequest.current?.abort();
     const controller = new AbortController();
     accountRequest.current = controller;
-    void getMe(controller.signal).then((authenticated) => {
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS)]);
+    void getMe(signal).then((authenticated) => {
       if (controller.signal.aborted) return;
-      setAccount(authenticated);
+      changeAccount(authenticated);
       if (staffPage) setStaffCheck({ path: staffPage });
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       if (hasStatus(error, 401)) {
-        setAccount(null);
+        changeAccount(null);
       }
       else if (staffPage) setStaffCheck({ path: staffPage, error: errorMessage(error) });
       else {
@@ -156,7 +128,7 @@ export function App() {
     }).finally(() => {
       if (accountRequest.current === controller) accountRequest.current = null;
     });
-  }, [staffPage]);
+  }, [staffPage, changeAccount]);
 
   useEffect(() => {
     setStaffCheck(undefined);
@@ -187,7 +159,6 @@ export function App() {
     if (previousPath.current === location) return;
     setDrawerOpen(false);
     if (menu.current) menu.current.open = false;
-    if (themeMenu.current) themeMenu.current.open = false;
     const oldPath = previousPath.current.split("?")[0];
     previousPath.current = location;
     if (!authMode && oldPath !== pathname) main.current?.focus({ preventScroll: true });
@@ -208,8 +179,8 @@ export function App() {
   useEffect(() => {
     function closeMenus(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
-      for (const element of [menu.current, themeMenu.current]) {
-        if (!element?.open) continue;
+      const element = menu.current;
+      if (element?.open) {
         element.open = false;
         element.querySelector("summary")?.focus();
         return;
@@ -220,9 +191,8 @@ export function App() {
       }
     }
     function closeOutside(event: PointerEvent) {
-      for (const element of [menu.current, themeMenu.current]) {
-        if (element?.open && !element.contains(event.target as Node)) element.open = false;
-      }
+      const element = menu.current;
+      if (element?.open && !element.contains(event.target as Node)) element.open = false;
     }
     document.addEventListener("keydown", closeMenus);
     document.addEventListener("pointerdown", closeOutside);
@@ -240,7 +210,7 @@ export function App() {
 
   function afterLogin(authenticated: User) {
     accountRequest.current?.abort();
-    setAccount(authenticated);
+    changeAccount(authenticated);
     setIdentifier("");
     setNotice("");
     navigate(next, { replace: true });
@@ -254,10 +224,10 @@ export function App() {
   const closeUpload = useCallback(() => navigate("/studio", { replace: true }), [navigate]);
   const expireSession = useCallback(() => {
     accountRequest.current?.abort();
-    setAccount(null);
+    changeAccount(null);
     setNotice("Сессия завершена. Войдите снова.");
     setIdentifier("");
-  }, []);
+  }, [changeAccount]);
   const sidebarExpanded = desktop ? !collapsed : drawerOpen;
   const subscriptionPage = useSubscribedChannels(user?.id, subscriptionRevision,
     sidebarExpanded || pathname === "/subscriptions", expireSession);
@@ -270,7 +240,7 @@ export function App() {
     try {
       await logout();
       accountRequest.current?.abort();
-      setAccount(null);
+      changeAccount(null);
       if (privatePage) navigate("/", { replace: true });
       if (menu.current) menu.current.open = false;
     } catch (error) {
@@ -289,7 +259,7 @@ export function App() {
   return (
     <Navigation.Provider value={navigate}>
     <SubscriptionChanged.Provider value={refreshSubscriptions}>
-      <div className={`app-shell${collapsed ? " sidebar-compact" : ""}`}>
+      <div className={`app-shell${collapsed ? " sidebar-compact" : ""}`} data-card-density={preferences.density}>
         <a className="skip-to-content" href="#content">К основному содержанию</a>
         <header className="site-header">
           <div className="header-brand">
@@ -316,7 +286,8 @@ export function App() {
             </button>
             {!user && <Link className="button sign-in" href={authUrl("login", safeReturnPath(location))}
               aria-label="Войти"><Icon name="user" /><span>Войти</span></Link>}
-            <ThemeSetting menuRef={themeMenu} />
+            <Link className="icon-button header-settings" href="/settings" aria-label="Настройки" title="Настройки"
+              aria-current={pathname === "/settings" ? "page" : undefined}><Icon name="settings" /></Link>
             {user && <details className="profile-menu" name="header-popover" ref={menu}>
               <summary className="icon-button" aria-label={`Профиль @${user.username}`}>
                 <Avatar name={user.username} source={profileAvatar?.username === user.username ? profileAvatar.source : null} />
@@ -360,10 +331,15 @@ export function App() {
               <div className="page-heading"><h1>Результаты поиска</h1></div>
               <Catalog key={`search:${query}`} mode="search" query={query} />
             </>}
-            {videoId && <Watch key={`${videoId}:${playlist?.id ?? ""}:${user?.id ?? "guest"}`} id={videoId}
-              playlist={playlist} user={user} onSessionExpired={expireSession} />}
+            {videoId && (account === "checking" || !ready
+              ? <p className="feedback" role="status">Открываем видео…</p>
+              : <Watch id={videoId} playlist={playlist} user={user} onSessionExpired={expireSession} />)}
+            {pathname === "/settings" && (account === "checking"
+              ? <p className="feedback" role="status">Открываем настройки…</p>
+              : <SettingsPage key={user?.id ?? "guest"} user={user} sessionBusy={logoutBusy}
+                onSessionChanged={refreshAccount} />)}
             {username && <ChannelPage key={`${username}:${user?.id ?? "guest"}`} username={username}
-              playlists={channelPlaylists} user={user} onAvatarChanged={updateProfileAvatar} onSessionExpired={expireSession} />}
+              playlists={channelPlaylists} openEditor={url.searchParams.get("edit") === "1"} user={user} onAvatarChanged={updateProfileAvatar} onSessionExpired={expireSession} />}
             {playlist && !videoId && <PlaylistPage key={`${playlist.id}:${user?.id ?? "guest"}`}
               route={playlist} user={user} onSessionExpired={expireSession} />}
             {ownPlaylists && user && <PlaylistLibrary key={user.id} user={user} onSessionExpired={expireSession} />}
@@ -401,7 +377,7 @@ export function App() {
                     : <EmptyState title="Недостаточно полномочий">
                       <Link className="button button-subtle" href="/">На главную</Link>
                     </EmptyState>))}
-            {!videoId && !playlist && !username && !authMode && !privatePage && !["/", "/search", "/subscriptions"].includes(pathname) &&
+            {!videoId && !playlist && !username && !authMode && !privatePage && !["/", "/search", "/subscriptions", "/settings"].includes(pathname) &&
               <EmptyState title={pathname.startsWith("/watch/") ? "Видео недоступно" : "Страница не найдена"}>
                 <Link className="button button-subtle" href="/">На главную</Link>
               </EmptyState>}

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, createPlaylist, csrfToken, hasStatus, setPlaylistItem } from "./api";
 import type { Playlist, PlaylistInput, User } from "./api";
 import { Icon } from "./Icon";
+import { Toast } from "./Toast";
 import { Link, authUrl } from "./navigation";
 import { PlaylistDialog, PlaylistForm, PlaylistVisibility } from "./PlaylistForm";
 import { playlistError, readPlaylistItems, useChannelPlaylists } from "./playlistData";
@@ -16,11 +16,7 @@ export function SaveVideo({ id, user, returnTo, onSessionExpired, onChange }: {
 }) {
   const [open, setOpen] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
-  useEffect(() => {
-    if (!confirmed) return;
-    const timeout = window.setTimeout(() => setConfirmed(false), 2500);
-    return () => window.clearTimeout(timeout);
-  }, [confirmed]);
+  const dismissToast = useCallback(() => setConfirmed(false), []);
 
   if (!user) return <Link className="button button-subtle" href={authUrl("login", returnTo)}
     aria-label="Войти, чтобы сохранить видео"><Icon name="bookmark" />Сохранить</Link>;
@@ -36,9 +32,7 @@ export function SaveVideo({ id, user, returnTo, onSessionExpired, onChange }: {
         setConfirmed(true);
         setOpen(false);
       }} />}
-    {typeof document !== "undefined" && createPortal(<div className="playlist-save-toast" role="status">
-      {confirmed ? "Выбор плейлистов сохранён." : null}
-    </div>, document.body)}
+    <Toast className="playlist-save-toast" message={confirmed ? "Выбор плейлистов сохранён." : ""} onDismiss={dismissToast} />
   </>;
 }
 

@@ -12,8 +12,9 @@ export function PlaylistVisibility({ value }: { value: Visibility }) {
   </span>;
 }
 
-export function PlaylistDialog({ title, children, onClose, busy }: {
+export function PlaylistDialog({ title, children, onClose, busy, descriptionId }: {
   title: string;
+  descriptionId?: string;
   children: ReactNode;
   onClose: () => void;
   busy: boolean;
@@ -32,7 +33,7 @@ export function PlaylistDialog({ title, children, onClose, busy }: {
     };
   }, []);
 
-  return <dialog ref={element} className="studio-dialog playlist-dialog" aria-labelledby={heading}
+  return <dialog ref={element} className="studio-dialog playlist-dialog" aria-labelledby={heading} aria-describedby={descriptionId}
     onCancel={(event) => {
       event.preventDefault();
       if (!busy) onClose();

@@ -1,10 +1,12 @@
 import Hls from "hls.js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent } from "react";
 import { Icon } from "../Icon";
-import { displayedVolume, readAudioPreferences, saveAudioPreferences, setPlaybackVolume } from "./audioPreferences";
+import { usePreferences } from "../preferences";
+import { displayedVolume, initialPlaybackAudio, setPlaybackVolume } from "./audioPreferences";
 import { createPlaybackClock } from "./playbackClock";
 import { PlayerSettings } from "./PlayerSettings";
+import { preferredVariant } from "./qualityPreference";
 import { isDoubleSurfacePress, surfacePressDelay } from "./surfacePress";
 import type { SurfacePress } from "./surfacePress";
 import "./player.css";
@@ -21,7 +23,11 @@ type PlayerProps = {
   variants: readonly Variant[];
   posterUrl: string;
   title: string;
-  onEnded?: () => void;
+  nextVideo?: {
+    id: string;
+    title: string;
+    navigate: (signal: AbortSignal) => Promise<void>;
+  };
   onPlayback?: (elapsedMs: number) => void;
   queueControls?: {
     canGoBack: boolean;
@@ -40,6 +46,7 @@ type PendingPress = { press: SurfacePress; timer: number; run: () => void };
 type SurfaceAction = "playback" | "reveal" | "dismiss-settings";
 
 const AUTO = "auto";
+const AUTO_ADVANCE_DELAY = 3000;
 const UNAVAILABLE = "Не удалось воспроизвести видео.";
 const INTERACTIVE = "a[href], area[href], button, input, select, textarea, summary, audio[controls], video[controls], iframe, [tabindex]:not([tabindex='-1']), [role='button'], [role='link'], [role='textbox'], [role='combobox'], [role='slider'], [role='checkbox'], [role='radio'], [role='switch'], [role='tab'], [role='option'], [role^='menuitem']";
 
@@ -60,7 +67,14 @@ export function HlsPlayer(props: PlayerProps) {
   />;
 }
 
-function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, queueControls, retry }: PlayerProps & { retry: () => void }) {
+function Player({ masterUrl, variants, posterUrl, title, nextVideo, onPlayback, queueControls, retry }: PlayerProps & { retry: () => void }) {
+  const { preferences, update } = usePreferences();
+  const [defaults] = useState(() => ({
+    audio: initialPlaybackAudio(preferences),
+    speed: preferences.playback_rate,
+    quality: preferences.quality,
+    autoplay: preferences.autoplay,
+  }));
   const regionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<FullscreenVideo>(null);
   const startRef = useRef<HTMLButtonElement>(null);
@@ -73,14 +87,18 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
   const [quality, setQuality] = useState(AUTO);
   const [buffering, setBuffering] = useState(true);
   const [error, setError] = useState("");
-  const [needsPlay, setNeedsPlay] = useState(false);
+  const [needsPlay, setNeedsPlay] = useState(!defaults.autoplay);
   const [playing, setPlaying] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const [initialAudio] = useState(readAudioPreferences);
-  const [audio, setAudio] = useState(initialAudio);
+  const [speed, setSpeed] = useState<number>(defaults.speed);
+  const [audio, setAudio] = useState(defaults.audio);
+  const currentAudio = useRef(defaults.audio);
+  const playbackRequested = useRef(false);
+  const ending = useRef<"playing" | "ended" | "counting-down">("playing");
+  const advanceRequest = useRef<AbortController>(null);
+  const [ended, setEnded] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   const [clock] = useState(createPlaybackClock);
@@ -98,9 +116,11 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
   }
 
   const publishAudio = useCallback(({ volume, muted }: HTMLVideoElement) => {
-    setAudio({ volume, muted });
-    saveAudioPreferences({ volume, muted });
-  }, []);
+    if (currentAudio.current.volume === volume && currentAudio.current.muted === muted) return;
+    currentAudio.current = { volume, muted };
+    setAudio(currentAudio.current);
+    if (preferences.remember_volume) update({ last_volume: volume, last_muted: muted });
+  }, [preferences.remember_volume, update]);
 
   const toggleMute = useCallback(() => {
     const video = videoRef.current;
@@ -132,15 +152,18 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    video.volume = initialAudio.volume;
-    video.muted = initialAudio.muted;
-  }, [initialAudio]);
+    video.volume = defaults.audio.volume;
+    video.muted = defaults.audio.muted;
+    video.defaultPlaybackRate = defaults.speed;
+    video.playbackRate = defaults.speed;
+  }, [defaults]);
 
   useEffect(() => {
     if (!videoRef.current) return;
     const video = videoRef.current;
     let hls: Hls | null = null;
     let disposed = false;
+    let usingPreferredNativeVariant = false;
 
     function dispose() {
       if (disposed) return;
@@ -162,6 +185,7 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
     }
 
     function tryAutoplay() {
+      if (playbackRequested.current || !video.paused) return;
       void video.play().catch((reason: unknown) => {
         if (!disposed && video.paused && !(reason instanceof DOMException && reason.name === "AbortError")) {
           setNeedsPlay(true);
@@ -171,17 +195,22 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
 
     function handleError() {
       // hls.js can recover MSE decoding errors. Let its error handler decide first.
-      if (!hls) fail();
+      if (hls) return;
+      if (usingPreferredNativeVariant && video.readyState < HTMLMediaElement.HAVE_METADATA) {
+        usingPreferredNativeVariant = false;
+        video.src = masterUrl;
+      } else fail();
     }
 
     video.addEventListener("error", handleError);
-    video.addEventListener("canplay", tryAutoplay, { once: true });
+    if (defaults.autoplay) video.addEventListener("canplay", tryAutoplay, { once: true });
 
     if (Hls.isSupported()) {
       hls = new Hls();
       const engine = hls;
       let recoveredMedia = false;
       let pendingLevel: number | null = null;
+      let selectedLabel = AUTO;
 
       function levelFor(variant: Variant) {
         const url = new URL(variant.playlist_url, window.location.href).href;
@@ -192,10 +221,24 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
       function updateOptions() {
         const options = variants.filter((variant) => levelFor(variant) >= 0);
         setManualOptions(options);
-        setQuality((label) => options.some((variant) => variant.label === label) ? label : AUTO);
+        if (selectedLabel !== AUTO && !options.some((variant) => variant.label === selectedLabel)) {
+          pendingLevel = null;
+          engine.loadLevel = -1;
+          selectedLabel = AUTO;
+          setQuality(AUTO);
+        }
+        return options;
       }
 
-      engine.on(Hls.Events.MANIFEST_PARSED, updateOptions);
+      engine.on(Hls.Events.MANIFEST_PARSED, () => {
+        const initial = preferredVariant(updateOptions(), defaults.quality);
+        if (!initial) return;
+        const index = levelFor(initial);
+        engine.startLevel = index;
+        engine.loadLevel = index;
+        selectedLabel = initial.label;
+        setQuality(initial.label);
+      });
       engine.on(Hls.Events.LEVELS_UPDATED, updateOptions);
       engine.on(Hls.Events.FRAG_BUFFERED, (_event, { frag }) => {
         const position = video.currentTime;
@@ -227,18 +270,21 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
           // Keep the video source and playback state while hls.js replaces its buffer.
           engine.currentLevel = index;
         }
+        selectedLabel = label;
         setQuality(label);
       };
       engine.loadSource(masterUrl);
       engine.attachMedia(video);
     } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = masterUrl;
+      const preferred = preferredVariant(variants, defaults.quality);
+      usingPreferredNativeVariant = !!preferred;
+      video.src = preferred?.playlist_url ?? masterUrl;
     } else {
       fail("Этот браузер не поддерживает воспроизведение HLS.");
     }
 
     return dispose;
-  }, [masterUrl, variants]);
+  }, [defaults, masterUrl, variants]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -259,9 +305,60 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
     };
   }, []);
 
-  const play = useCallback(() => {
-    void videoRef.current?.play().catch(() => setNeedsPlay(true));
+  const cancelAdvance = useCallback(() => {
+    advanceRequest.current?.abort();
+    setEnded(false);
   }, []);
+  const advance = ended && preferences.autoplay_next && !error ? nextVideo : undefined;
+  const navigateNext = useEffectEvent(async (videoId: string, signal: AbortSignal) => {
+    if (advance?.id !== videoId || signal.aborted) return;
+    try {
+      await advance.navigate(signal);
+    } catch {
+      // A stale candidate or a network failure must leave the current video open.
+    } finally {
+      if (!signal.aborted) cancelAdvance();
+    }
+  });
+  useLayoutEffect(() => {
+    if (!preferences.autoplay_next || error) cancelAdvance();
+  }, [cancelAdvance, error, preferences.autoplay_next]);
+
+  const nextId = advance?.id;
+  useLayoutEffect(() => {
+    if (!nextId) return;
+    if (ending.current !== "ended") {
+      cancelAdvance();
+      return;
+    }
+    ending.current = "counting-down";
+    const controller = new AbortController();
+    advanceRequest.current = controller;
+    const timer = window.setTimeout(() => void navigateNext(nextId, controller.signal), AUTO_ADVANCE_DELAY);
+    controller.signal.addEventListener("abort", () => window.clearTimeout(timer), { once: true });
+    return () => {
+      controller.abort();
+      if (advanceRequest.current === controller) advanceRequest.current = null;
+    };
+  }, [cancelAdvance, nextId]);
+
+  function changeAutoplayNext(enabled: boolean) {
+    if (!enabled) cancelAdvance();
+    update({ autoplay_next: enabled });
+  }
+
+  const dismissAdvance = useCallback(() => {
+    cancelAdvance();
+    if (regionRef.current?.contains(document.activeElement)) {
+      regionRef.current.focus({ preventScroll: true });
+    }
+  }, [cancelAdvance]);
+
+  const play = useCallback(() => {
+    playbackRequested.current = true;
+    cancelAdvance();
+    void videoRef.current?.play().catch(() => setNeedsPlay(true));
+  }, [cancelAdvance]);
 
   const togglePlayback = useCallback(() => {
     const video = videoRef.current;
@@ -328,6 +425,11 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
       if (!video || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey ||
           event.metaKey || event.shiftKey) return;
       if (document.querySelector("dialog[open], details[open], [data-player-settings]")) return;
+      if (event.key === "Escape" && advanceRequest.current && !advanceRequest.current.signal.aborted) {
+        event.preventDefault();
+        dismissAdvance();
+        return;
+      }
 
       const target = event.target;
       const playerFocused = target === regionRef.current || target === video;
@@ -377,7 +479,7 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
 
     document.addEventListener("keydown", keyboardControl);
     return () => document.removeEventListener("keydown", keyboardControl);
-  }, [error, publishAudio, toggleFullscreen, toggleMute, togglePlayback]);
+  }, [dismissAdvance, error, publishAudio, toggleFullscreen, toggleMute, togglePlayback]);
 
   const qualityOptions = manualOptions.length ? [{ value: AUTO, label: "Авто" }, ...manualOptions.map((variant) => ({
     value: variant.label,
@@ -412,6 +514,8 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
         onCanPlay={() => setBuffering(false)}
         onPlay={() => { setPlaying(true); showControls(); }}
         onPlaying={({ currentTarget: video }) => {
+          ending.current = "playing";
+          cancelAdvance();
           clock.resume(video.currentTime, performance.now(), video.playbackRate);
           if (startRef.current && document.activeElement === startRef.current) {
             regionRef.current?.focus({ preventScroll: true });
@@ -423,7 +527,10 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
           samplePlayback(video, true);
           if (!video.paused) setBuffering(true);
         }}
-        onSeeking={() => clock.discard()}
+        onSeeking={() => {
+          clock.discard();
+          cancelAdvance();
+        }}
         onSeeked={({ currentTarget: video }) => {
           if (!video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
             clock.resume(video.currentTime, performance.now(), video.playbackRate);
@@ -437,7 +544,10 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
         onEnded={({ currentTarget: video }) => {
           samplePlayback(video, true);
           setPlaying(false);
-          onEnded?.();
+          if (ending.current === "playing") {
+            ending.current = "ended";
+            setEnded(preferences.autoplay_next);
+          }
         }}
         onRateChange={({ currentTarget: video }) => {
           samplePlayback(video);
@@ -454,6 +564,15 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
         onVolumeChange={(event) => publishAudio(event.currentTarget)}
       />
       {buffering && !error && <div className="hls-player__loading" role="status">Загрузка видео…</div>}
+      {advance && <div key={advance.id} className="hls-player__advance"
+        style={{ "--advance-duration": `${AUTO_ADVANCE_DELAY}ms` } as CSSProperties}>
+        <p role="status">Следующее видео <strong>{advance.title}</strong></p>
+        <button className="hls-player__advance-cancel" type="button" aria-label="Отменить автопереход"
+          aria-keyshortcuts="Escape" title="Отменить автопереход" onClick={dismissAdvance}>
+          <Icon name="close" />
+        </button>
+        <div className="hls-player__advance-progress" aria-hidden="true" />
+      </div>}
       {needsPlay && !error && <button ref={startRef} className="hls-player__start" type="button"
         aria-label="Воспроизвести видео" onClick={play}>
         <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
@@ -503,6 +622,7 @@ function Player({ masterUrl, variants, posterUrl, title, onEnded, onPlayback, qu
           <PlayerSettings speed={speed} onSpeedChange={(value) => {
             if (videoRef.current) videoRef.current.playbackRate = value;
           }} quality={quality} options={qualityOptions}
+            autoplayNext={preferences.autoplay_next} onAutoplayNextChange={changeAutoplayNext}
             onQualityChange={(value) => { if (value !== quality) changeQuality.current?.(value); }} />
           <button className="hls-player__control" type="button" aria-label={fullscreenLabel} title={fullscreenLabel}
             onClick={toggleFullscreen}><Icon name={fullscreen ? "exitFullscreen" : "fullscreen"} /></button>

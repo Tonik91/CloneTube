@@ -1,47 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  displayedVolume, readAudioPreferences, saveAudioPreferences, setPlaybackVolume,
-} from "../src/player/audioPreferences.ts";
+import { displayedVolume, initialPlaybackAudio, setPlaybackVolume } from "../src/player/audioPreferences.ts";
 
-function useWindow(t, value) {
-  Object.defineProperty(globalThis, "window", { value, configurable: true });
-  t.after(() => delete globalThis.window);
-}
-
-test("player audio saves volume and mute, preserves zero and validates old or malformed data", (t) => {
-  const values = new Map();
-  useWindow(t, {
-    localStorage: {
-      getItem: (key) => values.get(key) ?? null,
-      setItem: (key, value) => values.set(key, value),
-    },
-  });
-  assert.deepEqual(readAudioPreferences(), { volume: 0.5, muted: false });
-
-  saveAudioPreferences({ volume: 0, muted: true, ignored: "other data" });
-  assert.equal(values.size, 1);
-  assert.deepEqual(JSON.parse(values.get("clonetube:player-audio")), { volume: 0, muted: true });
-  assert.deepEqual(readAudioPreferences(), { volume: 0, muted: true });
-
-  for (const [invalid, expected] of [
-    ["{", { volume: 0.5, muted: false }],
-    ['{"volume":1.1,"muted":true}', { volume: 0.5, muted: true }],
-    ['{"volume":-0.1,"muted":false}', { volume: 0.5, muted: false }],
-    ['{"volume":"0","muted":true}', { volume: 0.5, muted: true }],
-    ['{"volume":0.65,"muted":"true"}', { volume: 0.65, muted: false }],
-  ]) {
-    values.set("clonetube:player-audio", invalid);
-    assert.deepEqual(readAudioPreferences(), expected, invalid);
-  }
-});
-
-test("denied reads and writes leave usable player audio defaults", (t) => {
-  useWindow(t, {
-    get localStorage() { throw new Error("storage denied"); },
-  });
-  assert.deepEqual(readAudioPreferences(), { volume: 0.5, muted: false });
-  assert.doesNotThrow(() => saveAudioPreferences({ volume: 0.8, muted: true }));
+test("player initializes from default volume until a remembered value is available", () => {
+  const preferences = { volume: 0.37, last_volume: null, last_muted: false, remember_volume: true };
+  assert.deepEqual(initialPlaybackAudio(preferences), { volume: 0.37, muted: false });
+  assert.deepEqual(initialPlaybackAudio({ ...preferences, last_volume: 0 }), { volume: 0, muted: false });
+  assert.deepEqual(initialPlaybackAudio({ ...preferences, last_volume: 0.8, last_muted: true }),
+    { volume: 0.8, muted: true });
+  assert.deepEqual(initialPlaybackAudio({ ...preferences, last_volume: 0.8, last_muted: true, remember_volume: false }),
+    { volume: 0.37, muted: false });
 });
 
 test("mute displays zero without changing stored volume and direct volume changes end mute", () => {

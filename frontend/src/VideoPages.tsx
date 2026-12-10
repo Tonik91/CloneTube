@@ -1,5 +1,5 @@
 import { useQualifiedView } from "./player/useQualifiedView";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   errorMessage, getChannel, getWatch, hasStatus, listShared, listVideos,
 } from "./api";
@@ -7,12 +7,13 @@ import type { Channel, User, VideoCard, WatchVideo } from "./api";
 import { Comments } from "./Comments";
 import { Icon } from "./Icon";
 import { Avatar, Thumbnail, VideoDate, VideoViews, countLabel } from "./MediaDetails";
-import { Link, channelUrl, pendingScroll, restoreScroll, watchUrl } from "./navigation";
+import { Link, Navigation, channelUrl, pendingScroll, playlistRoute, restoreScroll, watchId, watchUrl } from "./navigation";
 import type { PlaylistRoute } from "./navigation";
 import { PlaylistPlayback, usePlaylistPlayback } from "./PlaylistPlayback";
 import { SaveVideo } from "./PlaylistSave";
 import { ReportVideo } from "./ReportDialog";
 import { ReactionButtons, SubscribeButton } from "./SocialActions";
+import { usePreferences } from "./preferences";
 const HlsPlayer = lazy(async () => ({ default: (await import("./player/HlsPlayer")).HlsPlayer }));
 
 export { Thumbnail, VideoDate, durationLabel } from "./MediaDetails";
@@ -82,9 +83,10 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   </section>;
 }
 
-export function Catalog({ query = "", mode = "feed", exclude, channel, onSessionExpired }: {
+export function Catalog({ query = "", mode = "feed", exclude, channel, onSessionExpired, onFirstPage }: {
   query?: string; mode?: "feed" | "search" | "related" | "shared"; exclude?: string; channel?: Channel;
   onSessionExpired?: () => void;
+  onFirstPage?: (items: readonly VideoCard[]) => void;
 }) {
   const [items, setItems] = useState<VideoCard[]>([]);
   const [channels, setChannels] = useState<Record<string, Channel>>({});
@@ -115,7 +117,9 @@ export function Catalog({ query = "", mode = "feed", exclude, channel, onSession
     request.current = controller;
     loadPage(null, controller.signal).then((page) => {
       if (controller.signal.aborted) return;
-      setItems(page.items.filter((item) => item.id !== exclude));
+      const results = page.items.filter((item) => item.id !== exclude);
+      setItems(results);
+      onFirstPage?.(results);
       setCursor(page.next_cursor);
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) showError(error);
@@ -129,7 +133,7 @@ export function Catalog({ query = "", mode = "feed", exclude, channel, onSession
       request.current?.abort();
       request.current = null;
     };
-  }, [loadPage, showError, exclude, validQuery, attempt]);
+  }, [loadPage, showError, exclude, validQuery, attempt, onFirstPage]);
 
   useEffect(() => () => {
     for (const controller of channelRequests.current.values()) controller.abort();
@@ -207,12 +211,39 @@ export function Catalog({ query = "", mode = "feed", exclude, channel, onSession
   </>;
 }
 
-export function Watch({ id, playlist, user, onSessionExpired }: {
+type WatchProps = {
   id: string;
   playlist?: PlaylistRoute;
   user: User | null;
   onSessionExpired: () => void;
+};
+
+export function Watch(props: WatchProps) {
+  const { id, playlist, user } = props;
+  const navigate = useContext(Navigation);
+  const scope = `${playlist?.id ?? ""}:${user?.id ?? "guest"}`;
+  const key = `${id}:${scope}`;
+  const automatic = useRef<{ key: string; visited: Set<string> }>(null);
+  const carried = automatic.current?.key === key ? automatic.current.visited : undefined;
+  useLayoutEffect(() => { automatic.current = null; }, [key]);
+
+  function advance(target: string, visited: Set<string>) {
+    if (visited.has(target)) return;
+    visited.add(target);
+    automatic.current = { key: `${target}:${scope}`, visited };
+    navigate(watchUrl(target, playlist), { preserveScroll: !!playlist });
+  }
+
+  return <WatchVideoPage key={key} {...props} carried={carried} onAdvance={advance} />;
+}
+
+function WatchVideoPage({ id, playlist, user, onSessionExpired, carried, onAdvance }: WatchProps & {
+  carried?: Set<string>;
+  onAdvance: (id: string, visited: Set<string>) => void;
 }) {
+  const { preferences } = usePreferences();
+  const [visited] = useState(() => carried ?? new Set([id]));
+  const [recommendations, setRecommendations] = useState<readonly VideoCard[]>([]);
   const [video, setVideo] = useState<WatchVideo>();
   const [channel, setChannel] = useState<Channel>();
   const [unavailable, setUnavailable] = useState(false);
@@ -226,6 +257,29 @@ export function Watch({ id, playlist, user, onSessionExpired }: {
   const playback = usePlaylistPlayback(playlist, id);
   const { viewsCount, recordPlayback } = useQualifiedView(id, video?.duration_ms);
   const playlistPanel = playlist && <PlaylistPlayback route={playlist} playback={playback} currentViews={viewsCount} />;
+  const candidate = playlist
+    ? (playback.position >= 0 ? playback.queue?.items[playback.position + 1] : undefined)
+    : recommendations.find((item) => !visited.has(item.id));
+  const nextVideo = preferences.autoplay_next && candidate && !visited.has(candidate.id) ? {
+    id: candidate.id,
+    title: candidate.title,
+    async navigate(signal: AbortSignal) {
+      const expectedId = candidate.id;
+      function advanceIfStillWatching(target: string) {
+        const current = new URL(window.location.href);
+        if (!signal.aborted && target === expectedId && watchId(current.pathname) === id &&
+            playlistRoute(current, true)?.id === playlist?.id) {
+          onAdvance(target, visited);
+        }
+      }
+      if (playlist) {
+        await playback.step(1, { signal, navigate: advanceIfStillWatching });
+      } else {
+        const target = await getWatch(expectedId, signal);
+        if (target.visibility === "PUBLIC") advanceIfStillWatching(target.id);
+      }
+    },
+  } : undefined;
 
   useLayoutEffect(() => {
     if (queueScroll && (video || unavailable || problem)) restoreScroll(queueScroll);
@@ -296,7 +350,7 @@ export function Watch({ id, playlist, user, onSessionExpired }: {
               onPrevious: () => void playback.step(-1),
               onNext: () => void playback.step(1),
             } : undefined}
-            onEnded={playlist ? () => void playback.step(1) : undefined} />
+            nextVideo={nextVideo} />
         </Suspense>
       </div>
       <div className="watch-details">
@@ -335,7 +389,7 @@ export function Watch({ id, playlist, user, onSessionExpired }: {
       {playlistPanel}
       <aside className="watch-related" aria-labelledby="related-heading">
         <h2 id="related-heading">Другие видео</h2>
-        <Catalog mode="related" exclude={id} />
+        <Catalog mode="related" exclude={id} onFirstPage={playlist ? undefined : setRecommendations} />
       </aside>
     </div>
   </div>;

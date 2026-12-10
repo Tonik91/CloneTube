@@ -13,6 +13,9 @@ test("home renders guest search and the public feed entry point", async () => {
     assert.match(html, /<a [^>]*href="\/"[^>]*>.*CloneTube<\/a>/);
     assert.doesNotMatch(html, /href="\/docs"|Swagger/);
     assert.match(html, /<h1[^>]*>Главная<\/h1>/);
+    assert.match(html, /<a [^>]*class="icon-button header-settings"[^>]*href="\/settings"[^>]*>|<a [^>]*href="\/settings"[^>]*class="icon-button header-settings"[^>]*>/);
+    assert.equal((html.match(/href="\/settings"/g) ?? []).length, 1);
+    assert.doesNotMatch(html, /theme-menu|Настройки оформления/);
     assert.match(html, /href="\/subscriptions"[^>]*>.*Подписки<\/span>/);
     assert.match(html, /<form [^>]*role="search"/);
     assert.match(html, /<input [^>]*aria-label="Поиск видео"[^>]*type="search"/);
@@ -89,7 +92,10 @@ test("the session return path is limited to available local routes", async () =>
     assert.equal(safeReturnPath("/watch/3ea24d88-cd1b-4929-8cdf-b54863cea1a3"), "/watch/3ea24d88-cd1b-4929-8cdf-b54863cea1a3");
     assert.equal(safeReturnPath("/channel/channel_name"), "/channel/channel_name");
     assert.equal(safeReturnPath("/channel/channel_name/"), "/channel/channel_name");
+    assert.equal(safeReturnPath("/channel/channel_name?edit=1&tab=playlists"), "/channel/channel_name?tab=playlists&edit=1");
     assert.equal(safeReturnPath("/subscriptions"), "/subscriptions");
+    assert.equal(safeReturnPath("/settings"), "/settings");
+    assert.equal(safeReturnPath("/settings/"), "/settings");
     assert.equal(safeReturnPath("https://example.invalid/studio"), "/");
     assert.equal(safeReturnPath("//example.invalid/studio"), "/");
     assert.equal(safeReturnPath("/docs"), "/");

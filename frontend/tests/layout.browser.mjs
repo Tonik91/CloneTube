@@ -53,19 +53,20 @@ try {
   assert.equal(await cards.count(), 12);
   const color = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   assert.equal(await color(), "rgb(15, 15, 15)", "initial theme follows system");
-  await page.getByLabel("Настройки оформления").click();
-  await page.getByRole("button", { name: "Светлая" }).click({ timeout: 2000 });
+  async function chooseTheme(name) {
+    await page.getByRole("link", { name: "Настройки", exact: true }).click();
+    const radio = page.getByRole("radio", { name, exact: true });
+    await page.locator(".settings-choice").filter({ has: radio }).click();
+    await page.locator(".brand").click();
+    await cards.first().waitFor();
+  }
+  await chooseTheme("Светлая");
   assert.equal(await color(), "rgb(255, 255, 255)");
-  await page.keyboard.press("Escape");
 
   const widths = [360, 390, 768, 1024, 1440, 1920, 2560, 3440];
   const columns = [1, 1, 3, 3, 4, 5, 6, 6];
   for (const theme of ["light", "dark"]) {
-    if (theme === "dark") {
-      await page.getByLabel("Настройки оформления").click();
-      await page.getByRole("button", { name: "Тёмная" }).click();
-      await page.keyboard.press("Escape");
-    }
+    if (theme === "dark") await chooseTheme("Тёмная");
 
     for (const [index, width] of widths.entries()) {
       await page.setViewportSize({ width, height: 900 });

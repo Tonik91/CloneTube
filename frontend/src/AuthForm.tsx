@@ -3,6 +3,8 @@ import type { FormEvent } from "react";
 import { ApiError, csrfToken, errorMessage, hasStatus, login, register } from "./api";
 import type { User } from "./api";
 import { authUrl, Link } from "./navigation";
+import { accountPreferences } from "./preferenceModel";
+import { preferencesStore } from "./preferences";
 
 const hints = {
   username: "От 3 до 32 латинских букв, цифр или знаков подчёркивания.",
@@ -97,7 +99,12 @@ export function AuthForm({ mode, identifier, next, onRegister, onLogin }: {
     setProblem("");
     try {
       if (signingUp) {
-        const user = await register({ username: values.username.trim(), email: values.email.trim(), password }, signal);
+        const guest = preferencesStore.getSnapshot().preferences;
+        const user = await register({
+          username: values.username.trim(), email: values.email.trim(), password,
+          preferences: accountPreferences(guest),
+        }, signal);
+        preferencesStore.seedNewAccount(user.id, guest);
         signal.throwIfAborted();
         setValues((current) => ({ ...current, password: "" }));
         let authenticated: User;

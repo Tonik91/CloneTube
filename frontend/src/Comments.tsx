@@ -3,8 +3,9 @@ import type { CSSProperties, FocusEvent, FormEvent, ReactNode } from "react";
 import { addComment, deleteComment, errorMessage, hasStatus, listComments, updateComment } from "./api";
 import type { Comment, CommentChange, CommentPage, User } from "./api";
 import { Icon } from "./Icon";
-import { readCommentMode, saveCommentMode } from "./commentPreferences";
-import type { CommentMode } from "./commentPreferences";
+import { CommentGuides } from "./CommentGuides";
+import type { CommentMode } from "./preferenceModel";
+import { usePreferences } from "./preferences";
 import { appendReplyPage, applyCommentChange, commentAncestors, commentTree, MAX_COMMENT_DEPTH } from "./commentThreads";
 import { Avatar, countLabel } from "./MediaDetails";
 import { Link, authUrl, channelUrl, watchUrl } from "./navigation";
@@ -473,14 +474,7 @@ function Thread({ root, thread, mode, target, activeReply, onReplyFocus, onTarge
             const relation = relationship(item.id);
             return <li key={item.id} hidden={hidden} data-depth={item.depth} data-parent-id={item.parent_id}
               style={{ "--comment-indent": indent } as CSSProperties}>
-              {tree && <span className="comment-guides" aria-hidden="true">
-                {through.map((lane) => <span key={lane} className="comment-rail comment-rail-through"
-                  style={{ "--guide-lane": lane } as CSSProperties} />)}
-                <span className="comment-rail comment-rail-incoming" data-continues={continues}
-                  data-highlight={relation === "reply" ? "" : undefined} />
-                {startsChild && <span className="comment-rail comment-rail-outgoing"
-                  data-highlight={relation === "parent" ? "" : undefined} />}
-              </span>}
+              {tree && <CommentGuides through={through} continues={continues} startsChild={startsChild} relation={relation} />}
               <CommentRow item={item} mutating={mutating} tree={tree} relationship={relation}
                 addressee={byId.get(item.parent_id ?? "")?.deleted ? null : item.reply_to_author} user={user}
                 replyVisible={activeReply === item.id} onReplyFocus={onReplyFocus}
@@ -508,11 +502,7 @@ function Thread({ root, thread, mode, target, activeReply, onReplyFocus, onTarge
 export function Comments({ count, ...thread }: ThreadActions & { count: number }) {
   const { videoId, user, onMutated, onSessionExpired, onAccessChange } = thread;
   const roots = useCommentPages(videoId, onAccessChange);
-  const [mode, setMode] = useState(readCommentMode);
-  function changeMode(next: CommentMode) {
-    setMode(next);
-    saveCommentMode(next);
-  }
+  const { preferences: { comment_mode: mode }, update } = usePreferences();
   const [problem, setProblem] = useState("");
   const [target, setTarget] = useState<Comment>();
   const discussion = useRef<HTMLElement>(null);
@@ -598,9 +588,9 @@ export function Comments({ count, ...thread }: ThreadActions & { count: number }
       <h2 id="comments-heading">{countLabel(count, ["комментарий", "комментария", "комментариев"])}</h2>
       <div className="comment-modes" role="group" aria-label="Режим отображения комментариев">
         <button type="button" className="button button-plain" aria-pressed={mode === "flat"}
-          onClick={() => changeMode("flat")}>Обычный</button>
+          onClick={() => update({ comment_mode: "flat" })}>Обычный</button>
         <button type="button" className="button button-plain" aria-pressed={mode === "tree"}
-          onClick={() => changeMode("tree")}>Дерево</button>
+          onClick={() => update({ comment_mode: "tree" })}>Дерево</button>
       </div>
     </div>
     {user ? <div className="comment-compose">

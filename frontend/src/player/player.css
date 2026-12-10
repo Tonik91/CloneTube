@@ -3,6 +3,9 @@
 }
 
 .hls-player__frame {
+  --toolbar-size: 40px;
+  --seek-size: 20px;
+  --controls-height: calc(var(--toolbar-size) + var(--seek-size) + 6px);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -81,10 +84,7 @@
 }
 
 .hls-player__controls {
-  --toolbar-size: 40px;
-  --seek-size: 20px;
   --controls-inset: 12px;
-  --controls-height: calc(var(--toolbar-size) + var(--seek-size) + 6px);
   position: absolute;
   inset: 0;
   display: flex;
@@ -258,8 +258,37 @@
 }
 
 .hls-player__settings-menu svg { flex: 0 0 18px; }
-.hls-player__settings-menu button[aria-checked="true"] { font-weight: 650; }
-.hls-player__settings-menu button[aria-checked="false"] { padding-inline-start: 34px; }
+.hls-player__settings-menu button[role="menuitemradio"][aria-checked="true"] { font-weight: 650; }
+.hls-player__settings-menu button[role="menuitemradio"][aria-checked="false"] { padding-inline-start: 34px; }
+
+.hls-player__autoplay-next { justify-content: space-between; }
+
+.hls-player__autoplay-next span {
+  display: flex;
+  align-items: center;
+  inline-size: 32px;
+  block-size: 18px;
+  border: 1px solid currentColor;
+  border-radius: 100px;
+  padding-inline: 2px;
+  color: #eee;
+  background: #555;
+}
+
+.hls-player__autoplay-next span::before {
+  content: "";
+  inline-size: 12px;
+  block-size: 12px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.hls-player__autoplay-next[aria-checked="true"] span {
+  justify-content: flex-end;
+  background: var(--accent);
+}
+
 .hls-player__settings-menu .hls-player__settings-back {
   position: sticky;
   inset-block-start: 0;
@@ -272,10 +301,8 @@
 .hls-player__settings-menu .hls-player__settings-back:focus-visible { background: #444; }
 
 @media (max-width: 480px) {
-  .hls-player__controls {
-    --toolbar-size: 34px;
-    --controls-inset: 8px;
-  }
+  .hls-player__frame { --toolbar-size: 34px; }
+  .hls-player__controls { --controls-inset: 8px; }
   .hls-player__toolbar { gap: 1px; }
   .hls-player__control svg { inline-size: 20px; block-size: 20px; }
   .hls-player__time { margin-inline: 5px 0; font-size: .75rem; }
@@ -285,7 +312,7 @@
 }
 
 @media (max-width: 340px) {
-  .hls-player__controls { --toolbar-size: 30px; }
+  .hls-player__frame { --toolbar-size: 30px; }
   .hls-player__volume { inline-size: 30px; }
   .hls-player__time { margin-inline-start: 3px; font-size: .6875rem; }
 }
@@ -296,4 +323,78 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hls-player__controls { transition: none; }
+}
+
+.hls-player__advance {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .65rem;
+  padding: .75rem 3.25rem calc(var(--controls-height) + .5rem);
+  background: rgb(0 0 0 / 82%);
+  text-align: center;
+}
+
+.hls-player__advance ~ .hls-player__controls { background: none; }
+.hls-player__advance ~ .hls-player__controls .hls-player__seek { --range-color: rgb(255 255 255 / 62%); }
+
+.hls-player__advance p { margin: 0; overflow-wrap: anywhere; }
+
+.hls-player__advance strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-block-start: 0.25rem;
+}
+
+.hls-player__advance-cancel {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid rgb(255 255 255 / 65%);
+  border-radius: 8px;
+  padding: 0;
+  background: #333;
+  color: #fff;
+}
+
+.hls-player__advance-cancel svg { inline-size: 24px; block-size: 24px; }
+.hls-player__advance-cancel:hover { background: #555; }
+.hls-player__advance-cancel:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.hls-player__advance-progress {
+  inline-size: min(100%, 8rem);
+  block-size: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 38%);
+}
+
+.hls-player__advance-progress::before {
+  content: "";
+  display: block;
+  block-size: 100%;
+  background: #fff;
+  transform-origin: left center;
+  animation: hls-advance var(--advance-duration) linear both;
+}
+
+@keyframes hls-advance {
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hls-player__advance-progress::before { animation-timing-function: steps(3, end); }
+}
+
+@media (forced-colors: active) {
+  .hls-player__advance-progress { border-block-end: 1px solid CanvasText; }
+  .hls-player__advance-progress::before { border-block-end: 3px solid Highlight; }
 }

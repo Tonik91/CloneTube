@@ -1,20 +1,23 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Icon } from "../Icon";
+import { PLAYBACK_RATES } from "../preferenceModel";
 
-const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 type Menu = "main" | "speed" | "quality";
 
 function speedLabel(value: number) {
   return value === 1 ? "Обычная (1×)" : `${value}×`;
 }
 
-export function PlayerSettings({ speed, onSpeedChange, quality, options, onQualityChange }: {
+export function PlayerSettings({ speed, onSpeedChange, quality, options, onQualityChange,
+  autoplayNext, onAutoplayNextChange }: {
   speed: number;
   onSpeedChange: (value: number) => void;
   quality: string;
   options: readonly { value: string; label: string }[];
   onQualityChange: (value: string) => void;
+  autoplayNext: boolean;
+  onAutoplayNextChange: (enabled: boolean) => void;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -108,12 +111,16 @@ export function PlayerSettings({ speed, onSpeedChange, quality, options, onQuali
           aria-label="Качество" onClick={() => openSubmenu("quality")}>
           Качество <small>{options.find(({ value }) => value === quality)?.label}</small><Icon name="chevronRight" />
         </button>}
+        <button type="button" role="menuitemcheckbox" aria-checked={autoplayNext} tabIndex={-1}
+          className="hls-player__autoplay-next" onClick={() => onAutoplayNextChange(!autoplayNext)}>
+          Автопереход <span aria-hidden="true" />
+        </button>
       </> : <>
         <button className="hls-player__settings-back" type="button" role="menuitem" tabIndex={-1}
           aria-label="Назад к настройкам" onClick={() => setMenu("main")}>
           <Icon name="chevronLeft" /> {title}
         </button>
-        {screen === "speed" ? SPEEDS.map((value) => <button key={value} type="button" role="menuitemradio"
+        {screen === "speed" ? PLAYBACK_RATES.map((value) => <button key={value} type="button" role="menuitemradio"
           aria-checked={speed === value} tabIndex={-1} onClick={() => {
             onSpeedChange(value);
             setMenu("main");

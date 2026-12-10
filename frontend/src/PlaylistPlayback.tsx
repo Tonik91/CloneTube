@@ -8,6 +8,7 @@ import type { PlaylistRoute } from "./navigation";
 import { playlistError, readPlaylistItems } from "./playlistData";
 
 type Queue = { playlist: Playlist; items: VideoCard[] };
+type AutomaticStep = { signal: AbortSignal; navigate: (id: string) => void };
 
 async function readQueue(id: string, signal: AbortSignal): Promise<Queue> {
   const playlist = await getPlaylist(id, signal);
@@ -58,22 +59,29 @@ export function usePlaylistPlayback(route: PlaylistRoute | undefined, videoId: s
     setRevision((value) => value + 1);
   }
 
-  async function move(findTarget: (current: readonly VideoCard[]) => VideoCard | undefined, targetRequired = false) {
-    if (!route || request.current) return;
+  async function move(
+    findTarget: (current: readonly VideoCard[]) => VideoCard | undefined,
+    targetRequired = false,
+    automatic?: AutomaticStep,
+  ) {
+    if (!route || request.current || automatic?.signal.aborted) return;
     loading.current?.abort();
     const controller = new AbortController();
     request.current = controller;
+    const signal = automatic ? AbortSignal.any([controller.signal, automatic.signal]) : controller.signal;
     setBusy(true);
     setProblem("");
     try {
-      const current = await readQueue(route.id, controller.signal);
-      if (controller.signal.aborted) return;
+      const current = await readQueue(route.id, signal);
+      if (signal.aborted) return;
       setQueue(current);
       const target = findTarget(current.items);
-      if (target) navigate(watchUrl(target.id, route), { preserveScroll: true });
-      else if (targetRequired) setProblem("Видео недоступно в очереди.");
+      if (target) {
+        if (automatic) automatic.navigate(target.id);
+        else navigate(watchUrl(target.id, route), { preserveScroll: true });
+      } else if (targetRequired) setProblem("Видео недоступно в очереди.");
     } catch (error) {
-      if (controller.signal.aborted) return;
+      if (signal.aborted) return;
       setQueue(undefined);
       setProblem(hasStatus(error, 404) ? "Плейлист недоступен." : playlistError(error));
     } finally {
@@ -84,7 +92,7 @@ export function usePlaylistPlayback(route: PlaylistRoute | undefined, videoId: s
     }
   }
 
-  function step(direction: -1 | 1) {
+  function step(direction: -1 | 1, automatic?: AutomaticStep) {
     return move((items) => {
       const index = items.findIndex((item) => item.id === videoId);
       if (index >= 0) return items[index + direction];
@@ -95,7 +103,7 @@ export function usePlaylistPlayback(route: PlaylistRoute | undefined, videoId: s
       const visible = new Map(items.map((item) => [item.id, item]));
       const target = candidates.find((item) => visible.has(item.id));
       return target && visible.get(target.id);
-    });
+    }, false, automatic);
   }
 
   function select(targetId: string) {

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   IMAGE_LIMITS, errorMessage, getChannel, hasStatus, updateChannel, uploadChannelImage,
 } from "./api";
 import type { Channel, ChannelImage, ChannelPatch, User } from "./api";
 import { Avatar, countLabel } from "./MediaDetails";
-import { Link, channelUrl } from "./navigation";
+import { Link, Navigation, channelUrl } from "./navigation";
 import { PlaylistGrid } from "./PlaylistLibrary";
 import { SubscribeButton } from "./SocialActions";
 import { Catalog, EmptyState } from "./VideoPages";
@@ -116,8 +116,9 @@ function ChannelEditor({ channel, avatar, banner, onDone, onCancel, onChange, on
   const [problem, setProblem] = useState("");
   const [pending, setPending] = useState("");
   const firstField = useRef<HTMLInputElement>(null);
-  const submitting = useRef(false);
+  const request = useRef<AbortController>(null);
 
+  useLayoutEffect(() => () => request.current?.abort(), []);
   useEffect(() => { firstField.current?.focus(); }, []);
 
   const patch: ChannelPatch = {};
@@ -128,19 +129,23 @@ function ChannelEditor({ channel, avatar, banner, onDone, onCancel, onChange, on
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || !changed) return;
+    if (request.current || !changed) return;
     if (!name.trim() || [...name.trim()].length > 80 || [...description].length > 2000) {
       setProblem("Введите имя до 80 символов и описание до 2000 символов.");
       return;
     }
-    submitting.current = true;
+    const controller = new AbortController();
+    const { signal } = controller;
+    request.current = controller;
     setProblem("");
     let stage = "Профиль";
     let saved = false;
     try {
       if (hasPatch) {
         setPending("Сохраняем данные канала…");
-        onChange(await updateChannel(patch));
+        const updated = await updateChannel(patch, signal);
+        if (signal.aborted) return;
+        onChange(updated);
         saved = true;
       }
       for (const kind of imageKinds) {
@@ -148,12 +153,15 @@ function ChannelEditor({ channel, avatar, banner, onDone, onCancel, onChange, on
         if (!file) continue;
         stage = imageLabels[kind];
         setPending(`Загружаем изображение: ${stage.toLowerCase()}…`);
-        onChange(await uploadChannelImage(kind, file), kind);
+        const updated = await uploadChannelImage(kind, file, signal);
+        if (signal.aborted) return;
+        onChange(updated, kind);
         saved = true;
         setFiles((current) => ({ ...current, [kind]: undefined }));
       }
       onDone();
     } catch (error) {
+      if (signal.aborted) return;
       if (hasStatus(error, 401)) onSessionExpired();
       else {
         const message = stage !== "Профиль" && hasStatus(error, 413) ? "Изображение превышает допустимый размер."
@@ -162,8 +170,8 @@ function ChannelEditor({ channel, avatar, banner, onDone, onCancel, onChange, on
         setProblem(`${stage}. ${message}${saved ? " Остальные изменения уже сохранены." : ""}`);
       }
     } finally {
-      submitting.current = false;
-      setPending("");
+      request.current = null;
+      if (!signal.aborted) setPending("");
     }
   }
 
@@ -195,15 +203,16 @@ function ChannelEditor({ channel, avatar, banner, onDone, onCancel, onChange, on
   </section>;
 }
 
-export function ChannelPage({ username, user, playlists, onAvatarChanged, onSessionExpired }: {
+export function ChannelPage({ username, user, playlists, openEditor, onAvatarChanged, onSessionExpired }: {
   username: string;
   user: User | null;
   playlists?: boolean;
+  openEditor?: boolean;
   onAvatarChanged: (username: string, url: string | null) => void;
   onSessionExpired: () => void;
 }) {
   const [channel, setChannel] = useState<Channel>();
-  const [edit, setEdit] = useState(false);
+  const navigate = useContext(Navigation);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<{ missing: boolean; message: string }>();
   const [attempt, setAttempt] = useState(0);
@@ -238,7 +247,7 @@ export function ChannelPage({ username, user, playlists, onAvatarChanged, onSess
   const own = user?.channel_id === channel.id;
   const destination = channelUrl(channel.username, playlists);
   function finish(message: string) {
-    setEdit(false);
+    navigate(destination, { replace: true, preserveScroll: true });
     setNotice(message);
     requestAnimationFrame(() => editButton.current?.focus());
   }
@@ -255,13 +264,13 @@ export function ChannelPage({ username, user, playlists, onAvatarChanged, onSess
         {own
           ? <button ref={editButton} className="button button-subtle" type="button" onClick={() => {
             setNotice("");
-            setEdit(true);
-          }} hidden={edit}>Редактировать канал</button>
+            navigate(channelUrl(channel.username, playlists, true), { replace: true, preserveScroll: true });
+          }} hidden={openEditor}>Редактировать канал</button>
           : <SubscribeButton channel={channel} user={user} returnTo={destination} onSessionExpired={onSessionExpired}
             onChange={(subscription) => setChannel((current) => current && { ...current, ...subscription })} />}
       </div>
     </header>
-    {own && edit && <ChannelEditor channel={channel} avatar={avatar} banner={banner} onSessionExpired={onSessionExpired}
+    {own && openEditor && <ChannelEditor channel={channel} avatar={avatar} banner={banner} onSessionExpired={onSessionExpired}
       onChange={(updated, kind) => {
         setChannel(updated);
         if (kind === "avatar") onAvatarChanged(updated.username, updated.avatar_url);

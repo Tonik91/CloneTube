@@ -259,6 +259,9 @@ try {
   await assertOrder(guest, [second.title, first.title]);
   assert.equal(await button(guest, "Редактировать").count(), 0);
 
+  await open(guest, "/settings");
+  await guest.getByLabel("Автоматический переход к следующему видео", { exact: true }).check();
+  await open(guest, href);
   await guest.getByRole("link", { name: "Воспроизвести", exact: true }).click();
   await guest.waitForURL((url) => url.pathname === watch(second));
   await videoPlaying(guest, second);

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readCommentMode, saveCommentMode } from "../src/commentPreferences.ts";
 import { appendReplyPage, applyCommentChange, commentAncestors, commentTree } from "../src/commentThreads.ts";
 
 const reply = (id, parent_id, depth, extra = {}) => ({ id, parent_id, depth, ...extra });
@@ -36,26 +35,6 @@ test("a server-confirmed tombstone erases cached content and both author names",
   assert.deepEqual(applyCommentChange(item, { id: "b", deleted: true, reply_count: 2 }), {
     ...item, deleted: true, author: null, reply_to_author: null, content: null, reply_count: 2,
   });
-});
-
-test("flat is the default and tree mode is persisted with safe storage fallback", (t) => {
-  const values = new Map();
-  Object.defineProperty(globalThis, "window", {
-    configurable: true, value: {
-      localStorage: { getItem: (key) => values.get(key), setItem: (key, value) => values.set(key, value) },
-    },
-  });
-  t.after(() => delete globalThis.window);
-  assert.equal(readCommentMode(), "flat");
-  saveCommentMode("tree");
-  assert.equal(readCommentMode(), "tree");
-  saveCommentMode("flat");
-  assert.equal(readCommentMode(), "flat");
-  values.set("clonetube:comment-mode", "corrupt");
-  assert.equal(readCommentMode(), "flat");
-  Object.defineProperty(window, "localStorage", { get() { throw new Error("storage denied"); } });
-  assert.equal(readCommentMode(), "flat");
-  assert.doesNotThrow(() => saveCommentMode("tree"));
 });
 
 test("tree rails continue across branches, stop at the last sibling, and share the third lane at greater depth", () => {
