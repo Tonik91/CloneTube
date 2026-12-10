@@ -15,6 +15,8 @@ from sqlalchemy import text
 
 from app import main
 from app.auth import repository as accounts, security, service
+from app.preferences import repository as preferences_repository
+from app.preferences.model import AccountPreferences
 from app.commands import bootstrap
 from app.db import create_database_engine
 from app.media.storage import ObjectMetadata
@@ -499,6 +501,105 @@ def assert_problem(response, status, code):
     assert response.headers["cache-control"] == "private, no-store"
     assert response.json()["code"] == code
     assert set(response.json()) == {"code", "message"}
+
+
+def test_account_preferences_registration_upsert_and_session_isolation(application, engine, tracked_users):
+    endpoint = f"{PREFIX}/me/preferences"
+    seeded = {"theme": "dark", "comment_mode": "tree", "autoplay": False, "autoplay_next": True, "playback_rate": 1.25}
+    updated = seeded | {"theme": "light", "playback_rate": 2}
+    first_details, second_details = credentials(), credentials()
+
+    def login_headers(client, details, actor):
+        response = client.post(
+            f"{PREFIX}/auth/login", headers=csrf(client),
+            json={"identifier": details["username"], "password": PASSWORD},
+        )
+        assert response.json() == actor
+        return {"X-Preferences-Account": actor["id"]}
+
+    with TestClient(application, base_url=ORIGIN) as browser, TestClient(application, base_url=ORIGIN) as other:
+        assert_problem(browser.get(endpoint), 401, "UNAUTHENTICATED")
+        assert_problem(browser.put(endpoint, headers=csrf(browser), json=updated), 401, "UNAUTHENTICATED")
+        invalid_registration = browser.post(
+            f"{PREFIX}/auth/register", headers=csrf(browser),
+            json=first_details | {"preferences": seeded | {"volume": 20}},
+        )
+        assert_problem(invalid_registration, 422, "INVALID_INPUT")
+        first = register(browser, first_details | {"preferences": seeded}, tracked_users)
+        second = register(browser, second_details, tracked_users)
+        first_guard = login_headers(browser, first_details, first)
+        initial = browser.get(endpoint, headers=first_guard)
+        assert initial.status_code == 200 and initial.json() == seeded
+        assert initial.headers["cache-control"] == "private, no-store"
+        assert_problem(browser.get(endpoint), 422, "INVALID_INPUT")
+        malformed = {"X-Preferences-Account": "invalid"}
+        assert_problem(browser.get(endpoint, headers=malformed), 422, "INVALID_INPUT")
+        duplicated = list(first_guard.items()) * 2
+        assert_problem(browser.get(endpoint, headers=duplicated), 422, "INVALID_INPUT")
+
+        csrf_headers = csrf(browser)
+        assert_problem(browser.put(endpoint, headers=first_guard, json=updated), 403, "FORBIDDEN")
+        for invalid in [
+            {"theme": "light"}, updated | {"comment_mode": "nested"}, updated | {"theme": None},
+            updated | {"autoplay": 1}, updated | {"playback_rate": True}, updated | {"playback_rate": "1"},
+            updated | {"playback_rate": 1.1}, updated | {"quality": "auto"}, updated | {"user_id": second["id"]},
+        ]:
+            assert_problem(browser.put(endpoint, headers=first_guard | csrf_headers, json=invalid), 422, "INVALID_INPUT")
+        rejected_media_type = browser.put(endpoint, headers=first_guard | csrf_headers, content="theme=light")
+        assert_problem(rejected_media_type, 415, "UNSUPPORTED_MEDIA_TYPE")
+        assert browser.get(endpoint, headers=first_guard).json() == seeded
+
+        for _ in range(2):
+            result = browser.put(endpoint, headers=first_guard | csrf_headers, json=updated)
+            assert result.status_code == 200 and result.json() == updated
+            assert result.headers["cache-control"] == "private, no-store"
+        with engine.connect() as connection:
+            rows = connection.execute(
+                text("SELECT user_id FROM public.user_preferences WHERE user_id IN (:first, :second)"),
+                {"first": UUID(first["id"]), "second": UUID(second["id"])},
+            ).scalars().all()
+        assert rows == [UUID(first["id"])]
+
+        second_guard = login_headers(browser, second_details, second)
+        empty = browser.get(endpoint, headers=second_guard)
+        assert empty.status_code == 200 and empty.json() is None
+        assert_problem(browser.get(endpoint, headers=first_guard), 409, "CONFLICT")
+        new_csrf = csrf(browser)
+        assert_problem(browser.put(endpoint, headers=new_csrf | first_guard, json=seeded), 409, "CONFLICT")
+        assert_problem(browser.put(endpoint, headers=csrf_headers | second_guard, json=seeded), 403, "FORBIDDEN")
+        assert browser.get(endpoint, headers=second_guard).json() is None
+
+        other_guard = login_headers(other, first_details, first)
+        assert other.get(endpoint, headers=other_guard).json() == updated
+        assert browser.post(f"{PREFIX}/auth/logout", headers=new_csrf).status_code == 204
+        assert_problem(browser.get(endpoint, headers=second_guard), 401, "UNAUTHENTICATED")
+
+
+def test_registration_rolls_back_preferences_with_account_and_channel(engine, monkeypatch):
+    details = credentials()
+    preferences = AccountPreferences("dark", "tree", True, False, 1.5)
+    save = preferences_repository.save
+    written_ids = []
+
+    def fail_after_save(connection, user_id, snapshot):
+        save(connection, user_id, snapshot)
+        assert preferences_repository.get(connection, user_id) == preferences
+        written_ids.append(user_id)
+        raise RuntimeError("synthetic preference write interruption")
+
+    monkeypatch.setattr(preferences_repository, "save", fail_after_save)
+    with pytest.raises(RuntimeError, match="preference write interruption"):
+        service.register(engine, **details, preferences=preferences)
+    user_id, = written_ids
+    with engine.connect() as connection:
+        remaining = connection.execute(
+            text("""
+                SELECT EXISTS (SELECT 1 FROM public.users WHERE id = :id)
+                    OR EXISTS (SELECT 1 FROM public.channels WHERE user_id = :id)
+                    OR EXISTS (SELECT 1 FROM public.user_preferences WHERE user_id = :id)
+            """), {"id": user_id},
+        ).scalar_one()
+    assert remaining is False
 
 
 def test_registration_session_rotation_current_role_and_logout(application, engine, tracked_users):

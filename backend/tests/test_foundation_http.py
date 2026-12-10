@@ -10,6 +10,7 @@ from sqlalchemy.exc import OperationalError
 
 from app import main
 from app.channels import repository as channels
+from app.preferences.model import PLAYBACK_RATES
 
 
 pytestmark = pytest.mark.anyio
@@ -66,7 +67,7 @@ def runtime(monkeypatch, tmp_path):
 async def test_swagger_serves_approved_contract_with_connected_api_routes(client):
     raw_contract = main.CONTRACT_PATH.read_bytes()
     assert hashlib.sha256(raw_contract).hexdigest() == (
-        "3cd0771086da1f5c6c6320b97397a35c0d1e73730a4202253f2ca66eaf7be2ac"
+        "498b2150ee5cc57d534e7914da6d418e61b90373dc1eeea62081396369ceba81"
     )
 
     schema = await client.get("/openapi.json")
@@ -74,7 +75,7 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
 
     assert schema.status_code == 200
     assert schema.json() == yaml.safe_load(raw_contract)
-    assert schema.json()["info"]["version"] == "0.5.0"
+    assert schema.json()["info"]["version"] == "0.6.0"
     assert schema.json()["servers"] == [{"url": "/api/v1"}]
     methods = {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
     published = {
@@ -88,7 +89,7 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
         if path.startswith("/api/v1/")
         for method in operations.keys() & methods
     }
-    assert len(published) == 62
+    assert len(published) == 64
     assert connected == published
     assert docs.status_code == 200
     assert "CloneTube" in docs.text
@@ -98,6 +99,12 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
     assert (await client.get("/docs/assets/main.py")).status_code == 404
     assert (await client.post("/api/v1/auth/register")).status_code == 403
     assert (await client.get("/api/v1/me")).status_code == 401
+    assert (await client.get("/api/v1/me/preferences")).status_code == 401
+    assert (await client.put("/api/v1/me/preferences")).status_code == 401
+    preferences = schema.json()["components"]["schemas"]["AccountPreferences"]
+    assert preferences["additionalProperties"] is False
+    assert set(preferences["required"]) == {"theme", "comment_mode", "autoplay", "autoplay_next", "playback_rate"}
+    assert preferences["properties"]["playback_rate"]["enum"] == list(PLAYBACK_RATES)
     invalid_feed = await client.get("/api/v1/videos", params={"limit": 0})
     assert invalid_feed.status_code == 422
     assert invalid_feed.json()["code"] == "INVALID_INPUT"
@@ -106,7 +113,7 @@ async def test_swagger_serves_approved_contract_with_connected_api_routes(client
 
 async def test_live_and_ready_need_independent_checks(client, runtime, monkeypatch):
     def database_is_current(engine, heads):
-        assert heads == {"0007_comment_threads"}
+        assert heads == {"0008_user_preferences"}
         assert engine.url.username == "clonetube_app"
         return True
 

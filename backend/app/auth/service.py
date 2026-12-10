@@ -6,23 +6,30 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 
 from app.auth import repository, security
+from app.preferences import repository as preferences_repository
+from app.preferences.model import AccountPreferences
 
 
 class AccountConflict(Exception):
     pass
 
 
-def register(engine: Engine, email: str, username: str, password: str) -> repository.Actor:
+def register(
+    engine: Engine, email: str, username: str, password: str, *, preferences: AccountPreferences | None = None,
+) -> repository.Actor:
     email = security.normalize_email(email)
     username = security.normalize_username(username)
     password_hash = security.hash_password(password)
     try:
         with engine.begin() as connection:
             repository.lock_account_roles(connection, shared=True)
-            return repository.create_account(
+            actor = repository.create_account(
                 connection, email=email, username=username, password_hash=password_hash,
                 user_id=uuid4(),
             )
+            if preferences is not None:
+                preferences_repository.save(connection, actor.id, preferences)
+            return actor
     except IntegrityError as error:
         if getattr(error.orig, "sqlstate", None) != "23505":
             raise

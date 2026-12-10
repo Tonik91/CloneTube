@@ -21,6 +21,7 @@ from app.media.upload import create_upload_router
 from app.media.upload_maintenance import maintain_uploads
 from app.moderation.http import router as moderation_router
 from app.playlists.http import router as playlists_router
+from app.preferences.http import router as preferences_router
 from app.reactions.http import router as reactions_router
 from app.settings import BACKEND_ROOT, AuthSettings, DatabaseSettings
 from app.videos.http import router as videos_router
@@ -89,6 +90,7 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(SafeHTTPResponses)
     app.include_router(auth_router)
+    app.include_router(preferences_router)
     app.include_router(channels_router)
     app.include_router(videos_router)
     app.include_router(playback_router)

@@ -15,7 +15,7 @@ from app.videos.management import _delete_video, purge_deleted_video
 TABLES = {
     "users", "sessions", "channels", "subscriptions", "videos", "video_access_grants",
     "video_variants", "video_views", "video_processing_jobs", "comments", "video_reactions", "playlists",
-    "playlist_items", "reports", "moderation_actions", "alembic_version",
+    "playlist_items", "reports", "moderation_actions", "user_preferences", "alembic_version",
 }
 TEST_PHC = "$argon2id$v=19$m=65536,t=3,p=4$U3ludGhldGlj$U3ludGhldGlj"
 
@@ -90,7 +90,7 @@ def create_comment(connection, video, user, *, parent=None):
 
 
 def test_schema_has_single_current_head_and_all_subject_tables(engine):
-    assert expected_schema_heads() == {"0007_comment_threads"}
+    assert expected_schema_heads() == {"0008_user_preferences"}
     assert is_database_ready(engine, expected_schema_heads())
     assert set(inspect(engine).get_table_names(schema="public")) == TABLES
 
@@ -124,6 +124,30 @@ def test_app_has_limited_version_and_append_only_audit_privileges(connection):
     with pytest.raises(DBAPIError) as denied, connection.begin_nested():
         sql(connection, "UPDATE public.moderation_actions SET action = 'RESTORE'")
     assert denied.value.orig.sqlstate == "42501"
+
+
+def test_preferences_constraints_and_account_cascade(connection):
+    user = create_user(connection)
+    insert = """
+        INSERT INTO public.user_preferences
+            (user_id, theme, comment_mode, autoplay, autoplay_next, playback_rate)
+        VALUES (:user, :theme, :mode, false, false, :rate)
+    """
+    valid = dict(user=user, theme="system", mode="flat", rate=1.75)
+    for invalid in [dict(theme="night"), dict(mode="thread"), dict(rate=1.1)]:
+        with pytest.raises(IntegrityError) as rejected, connection.begin_nested():
+            sql(connection, insert, **(valid | invalid))
+        assert rejected.value.orig.sqlstate == "23514"
+    sql(connection, insert, **valid)
+    with pytest.raises(IntegrityError) as duplicate, connection.begin_nested():
+        sql(connection, insert, **valid)
+    assert duplicate.value.orig.sqlstate == "23505"
+    with pytest.raises(DBAPIError) as denied, connection.begin_nested():
+        sql(connection, "DELETE FROM public.user_preferences WHERE user_id = :user", user=user)
+    assert denied.value.orig.sqlstate == "42501"
+    sql(connection, "DELETE FROM public.users WHERE id = :user", user=user)
+    result = sql(connection, "SELECT 1 FROM public.user_preferences WHERE user_id = :user", user=user)
+    assert result.first() is None
 
 
 def test_video_state_variant_dimensions_and_updated_at(connection):

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.auth import repository, security, service
+from app.preferences.schemas import PreferencesInput
 
 
 COOKIE_NAMES = frozenset(("yc_session", "yc_pre", "yc_csrf"))
@@ -23,6 +24,7 @@ class Credentials(BaseModel):
     email: str = Field(min_length=3, max_length=320)
     username: str = Field(max_length=320)
     password: str = Field(min_length=12, max_length=128)
+    preferences: PreferencesInput | None = None
 
 
 class Login(BaseModel):
@@ -189,6 +191,7 @@ def register(
     try:
         actor = service.register(
             request.app.state.engine, credentials.email, credentials.username, credentials.password,
+            preferences=credentials.preferences.snapshot() if credentials.preferences is not None else None,
         )
     except ValueError as error:
         raise HTTPException(422) from error

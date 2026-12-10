@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: YouTube Clone API
-  version: 0.5.0
+  version: 0.6.0
   description: Утверждённый контракт. Подробности доступа, повторов и списков в docs/api.md.
 servers:
 - url: /api/v1
@@ -46,8 +46,8 @@ paths:
       tags:
       - auth
       summary: Зарегистрироваться
-      description: Нормализует email и username. Создаёт USER и канал с display_name=username атомарно. Для установки сессии
-        затем выполнить login.
+      description: Нормализует email и username. Атомарно создаёт USER, канал с display_name=username и начальные
+        предпочтения, если они переданы. Для установки сессии затем выполнить login.
       security:
       - PreAuth: []
         CsrfCookie: []
@@ -197,6 +197,83 @@ paths:
                 $ref: '#/components/schemas/Me'
         '401':
           $ref: '#/components/responses/E401'
+        '503':
+          $ref: '#/components/responses/E503'
+  /me/preferences:
+    parameters:
+    - $ref: '#/components/parameters/PreferencesAccount'
+    get:
+      operationId: getAccountPreferences
+      tags:
+      - users
+      summary: Получить сохранённые предпочтения аккаунта
+      description: Возвращает предпочтения текущего аккаунта или JSON null, если они ещё не сохранены.
+      security:
+      - Session: []
+      responses:
+        '200':
+          description: Сохранённые предпочтения или отсутствие записи
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/AccountPreferences'
+                - type: 'null'
+        '401':
+          $ref: '#/components/responses/E401'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+    put:
+      operationId: saveAccountPreferences
+      tags:
+      - users
+      summary: Сохранить предпочтения текущего аккаунта
+      description: Идемпотентно заменяет полный набор предпочтений аккаунта, определённого по действующей сессии.
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+      security:
+      - Session: []
+        CsrfCookie: []
+        CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountPreferences'
+      responses:
+        '200':
+          description: Сохранённые предпочтения
+          headers:
+            Cache-Control:
+              description: private, no-store
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountPreferences'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
         '503':
           $ref: '#/components/responses/E503'
   /channels/{username}:
@@ -3131,6 +3208,24 @@ components:
       required:
       - code
       - message
+    AccountPreferences:
+      type: object
+      additionalProperties: false
+      properties:
+        theme:
+          type: string
+          enum: [system, light, dark]
+        comment_mode:
+          type: string
+          enum: [flat, tree]
+        autoplay:
+          type: boolean
+        autoplay_next:
+          type: boolean
+        playback_rate:
+          type: number
+          enum: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
+      required: [theme, comment_mode, autoplay, autoplay_next, playback_rate]
     Credentials:
       type: object
       additionalProperties: false
@@ -3151,6 +3246,11 @@ components:
           type: string
           minLength: 12
           maxLength: 128
+        preferences:
+          description: Начальные значения нового аккаунта. При отсутствии поля или null запись предпочтений не создаётся.
+          anyOf:
+          - $ref: '#/components/schemas/AccountPreferences'
+          - type: 'null'
       required:
       - username
       - email
@@ -4241,6 +4341,16 @@ components:
                 code:
                   const: SERVICE_UNAVAILABLE
   parameters:
+    PreferencesAccount:
+      name: X-Preferences-Account
+      in: header
+      required: true
+      description: Канонический UUID текущего аккаунта из GET /me или ответа на login, в нижнем регистре.
+        Сервер определяет владельца по cookie сессии и возвращает 409 при несовпадении.
+      schema:
+        type: string
+        format: uuid
+        pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     MediaRange:
       name: Range
       in: header
